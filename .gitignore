@@ -54,3 +54,6 @@ dist/
 # AI autoplay generated browser fixtures
 /public/fixtures/ai_catalogue/
 
+
+# Claude Code local settings
+.claude/settings.local.json
