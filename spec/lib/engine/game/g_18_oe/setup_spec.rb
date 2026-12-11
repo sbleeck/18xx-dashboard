@@ -96,7 +96,7 @@ describe 'G18OE setup' do
   it 'uses the Info Board certificate limits (§4.1)' do
     limits = (2..7).to_h { |n| [n, new_game(Array.new(n) { |i| "p#{i}" }).cert_limit] }
 
-    expect(limits).to eq(2 => 99, 3 => 48, 4 => 36, 5 => 29, 6 => 24, 7 => 20)
+    expect(limits).to eq(2 => 72, 3 => 48, 4 => 36, 5 => 29, 6 => 24, 7 => 20)
   end
 
   it "reserves each regional's home city at setup (§3.1, PB 1.1)" do
@@ -142,8 +142,8 @@ describe 'G18OE setup' do
     expect(market_cells.select { |sp| sp.type == :convert_range }.map(&:price).sort).to eq([75, 80, 90, 100, 110, 120])
   end
 
-  it 'runs the market from £50 to £550 (§4.4)' do
-    expect(market_cells.map(&:price).minmax).to eq([50, 550])
+  it 'runs the market from £30 to £550 (§4.4)' do
+    expect(market_cells.map(&:price).minmax).to eq([30, 550])
   end
 
   it 'opens with the auction (§7)' do
@@ -211,7 +211,7 @@ describe 'G18OE setup' do
     limits = game.phase.phases.to_h { |p| [p[:name], p[:train_limit]] }
     early = { minor: 2, regional: 2, major: 4 }
     middle = { minor: 1, regional: 1, major: 3, national: 4 }
-    late = { major: 2, national: 3 }
+    late = { minor: 1, regional: 1, major: 2, national: 3 }
 
     expect(limits).to eq('2' => early, '3' => early, '4' => middle, '5' => middle, '6' => late, '7' => late, '8' => late)
   end

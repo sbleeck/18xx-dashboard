@@ -52,14 +52,19 @@ module Engine
                            { group: :white, count: 3 }, { group: :green, count: 8 }].freeze
 
         MARKET = [
-          ['', '110', '120C', '135', '150', '165', '180', '200', '225', '250', '280', '310', '350', '390', '440', '490', '550'],
-          %w[90p 100 110C 120 135 150 165 180 200 225 250 280 310 350 390 440 490],
-          %w[80p 90 100C 110 120 135 150 165 180 200 225 250 280 310],
-          %w[75p 80 90C 100 110 120 135 150 165 180 200],
-          %w[70p 75 80C 90 100 110 120 135 150],
-          %w[65p 70 75C 80 90 100 110],
-          %w[60p 65 70 75 80],
-          %w[50 60 65 70],
+          ['', '', '', '110,arrow:down|right', '120C,arrow:right', '135,arrow:right', '150,arrow:right', '165,arrow:right',
+           '180,arrow:right', '200,arrow:right', '225,arrow:right', '250,arrow:right', '280,arrow:right',
+           '310,arrow:right', '350,arrow:right', '390,arrow:right', '440,arrow:right', '490,arrow:right', '550'],
+          ['', '', '90p,arrow:down|right', '100', '110C', '120', '135', '150', '165',
+           '180', '200', '225', '250', '280', '310', '350', '390', '440', '490'],
+          ['', '75,arrow:down|right', '80p', '90', '100C', '110', '120', '135', '150',
+           '165', '180', '200', '225', '250', '280', '310'],
+          %w[65,arrow:down|right 70 75p 80 90C 100 110 120 135 150 165 180 200],
+          %w[60 65 70p 75 80C 90 100 110 120 135 150],
+          %w[55 60 65p 70 75C 80 90 100 110],
+          %w[50 55 60p 65 70 75 80],
+          %w[40 50 55 60 65 70],
+          %w[30 40 50 55 60],
         ].freeze
 
         PASS_THROUGH_TOKENS = {
@@ -68,7 +73,7 @@ module Engine
         }.freeze
 
         RESERVED_TRAIN = '2+2'
-        CERT_LIMIT = { 2 => 99, 3 => 48, 4 => 36, 5 => 29, 6 => 24, 7 => 20 }.freeze
+        CERT_LIMIT = { 2 => 72, 3 => 48, 4 => 36, 5 => 29, 6 => 24, 7 => 20 }.freeze
         # Standard game: £5,400 total / num_players, rounded up to nearest £5.
         # 2-player variant uses without-concessions formula (£5,200 / 2 = £2,600).
         STARTING_CASH = { 2 => 2600, 3 => 1800, 4 => 1350, 5 => 1080, 6 => 900, 7 => 775 }.freeze
@@ -168,7 +173,7 @@ module Engine
           {
             name: '6',
             on: '6',
-            train_limit: { major: 2, national: 3 },
+            train_limit: { minor: 1, regional: 1, major: 2, national: 3 },
             tiles: %i[yellow green brown],
             operating_rounds: 2,
             status: [],
@@ -176,7 +181,7 @@ module Engine
           {
             name: '7',
             on: '7+7',
-            train_limit: { major: 2, national: 3 },
+            train_limit: { minor: 1, regional: 1, major: 2, national: 3 },
             tiles: %i[yellow green brown gray],
             operating_rounds: 2,
             status: [],
@@ -184,7 +189,7 @@ module Engine
           {
             name: '8',
             on: '8+8',
-            train_limit: { major: 2, national: 3 },
+            train_limit: { minor: 1, regional: 1, major: 2, national: 3 },
             tiles: %i[yellow green brown gray],
             operating_rounds: 2,
             status: [],
@@ -1014,6 +1019,42 @@ module Engine
         def metropolis_tile?(tile)
           %w[OE4 OE5 OE6 OE7 OE8 OE12 OE13 OE14 OE15 OE16 OE17
              OE18 OE26 OE27 OE28 OE29 OE30 OE37 OE38 OE39 OE40 OE41].include?(tile.name.to_s)
+        end
+
+        def right_of_way_open?(entity, points)
+          !aggressive_game? && !phase.tiles.include?(:green) && !entity.operated? && points.positive?
+        end
+
+        def home_connectable?(entity, points, laid: {}, home: entity.tokens.first&.city)
+          return false unless home
+
+          cheapest = {}
+          queue = home.exits.map { |exit| [home.hex, exit, 0] } +
+                  affordable_yellow_lay_exits(entity, home.hex, home.tile, 0, points)
+          until queue.empty?
+            hex, exit, cost = queue.shift
+            next if cheapest[[hex.id, exit]] && cheapest[[hex.id, exit]] <= cost
+
+            cheapest[[hex.id, exit]] = cost
+            land_or_ferry_neighbors(hex, exit).each do |neighbor, edge|
+              tile = laid[neighbor] || neighbor.tile
+              paths = tile.paths.select { |path| path.exits.include?(edge) }.flat_map { |path| path.junction&.paths || [path] }
+              return true if paths.any? { |path| path.nodes.any? { |node| node != home } }
+
+              lay_exits = affordable_yellow_lay_exits(entity, neighbor, tile, cost, points)
+              return true if !lay_exits.empty? && !tile.city_towns.empty?
+
+              queue.concat(paths.flat_map(&:exits).map { |track_exit| [neighbor, track_exit, cost] }, lay_exits)
+            end
+          end
+          false
+        end
+
+        def right_of_way_home_cities(corporation, cities, points)
+          return cities unless right_of_way_open?(corporation, points)
+
+          connecting = cities.select { |city| home_connectable?(corporation, points, home: city) }
+          connecting.empty? ? cities : connecting
         end
 
         def tile_point_budget(entity)
@@ -1869,7 +1910,7 @@ module Engine
             Engine::Step::Exchange,
             G18OE::Step::FormNational,
             Engine::Step::DiscardTrain,
-            Engine::Step::HomeToken,
+            G18OE::Step::HomeToken,
             G18OE::Step::Assign,
             G18OE::Step::SpecialTrack,
             G18OE::Step::Track,
@@ -1917,9 +1958,6 @@ module Engine
           raise GameError, 'Route visits same city hex twice' if hexes.size != hexes.uniq.size
 
           check_sea_crossing_separation(route)
-          if orient_express_run?(route) && !route.chains.empty? && route.chains.all? { |chain| chain[:paths].empty? }
-            raise GameError, 'An Orient Express run may not consist entirely of sea crossings'
-          end
           return unless combined_train?(route.train)
 
           raise GameError, 'Combined trains may only run an Orient Express route' unless orient_express_run?(route)
@@ -1953,6 +1991,10 @@ module Engine
           @orient_express_destination_hexes ||= location_hexes(self.class::ORIENT_EXPRESS_DESTINATIONS)
         end
 
+        def orient_express_end_hexes
+          @orient_express_end_hexes ||= orient_express_origin_hexes + orient_express_destination_hexes
+        end
+
         def orient_express_reachable?(corporation)
           connected = graph_for_entity(corporation).connected_nodes(corporation).keys.map(&:hex)
           connected.intersect?(orient_express_origin_hexes) && connected.intersect?(orient_express_destination_hexes)
@@ -1962,7 +2004,15 @@ module Engine
           return false unless route.corporation&.type == :major
 
           visited = route.visited_stops.map(&:hex)
-          visited.intersect?(orient_express_destination_hexes) && visited.intersect?(orient_express_origin_hexes)
+          visited.intersect?(orient_express_destination_hexes) && visited.intersect?(orient_express_origin_hexes) &&
+            orient_express_run_includes_land_track?(route)
+        end
+
+        def orient_express_run_includes_land_track?(route)
+          end_hexes = orient_express_end_hexes
+          route.chains.any? do |chain|
+            chain[:paths].any? { |path| !ferry_track?(path) && !end_hexes.include?(path.hex) }
+          end
         end
 
         def orient_express_route(routes)
@@ -2425,6 +2475,16 @@ module Engine
         end
 
         private
+
+        def affordable_yellow_lay_exits(entity, hex, tile, cost, points)
+          return [] if tile.color != :white || !hex_within_national_region?(entity, hex)
+
+          cost += tile_point_cost(entity, old_tile: tile)
+          return [] if cost > points
+          return [] unless tiles.any? { |yellow| yellow.color == :yellow && upgrades_to?(tile, yellow) }
+
+          (0..5).map { |exit| [hex, exit, cost] }
+        end
 
         def location_hexes(names)
           self.class::LOCATION_NAMES.filter_map { |id, name| hex_by_id(id) if names.include?(name) }
