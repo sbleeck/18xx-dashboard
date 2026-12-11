@@ -423,7 +423,7 @@ module View
           display_players.each_with_index do |p, idx|
             bg_color = p == active_player ? COLOR_ACTIVE : COLOR_INACTIVE
             is_last = idx == @game.players.size - 1
-            value = @game.respond_to?(:player_value) ? @game.player_value(p) : p.value
+            value = @game.player_value(p)
             value_cells << h("td.padded_number.money-value#{'.thick-right' if is_last}",
                              { style: { backgroundColor: bg_color } }, @game.format_currency(value))
           end
@@ -1054,19 +1054,11 @@ module View
         all_entities = all_entities.uniq { |c| c.respond_to?(:id) ? c.id : c }
         all_entities.reject! { |c| c.respond_to?(:closed?) && c.closed? }
 
-        # Minors first; priced majors by CURRENT market price (highest first);
-        # majors without a market price last. Original order breaks ties.
-        all_entities.each_with_index
-          .sort_by do |corporation, index|
-            if corporation.minor?
-              [0, 0, index]
-            elsif corporation.share_price
-              [1, -corporation.share_price.price, index]
-            else
-              [2, 0, index]
-            end
-          end
-          .map { |corporation, _index| [nil, corporation] }
+        operating = @game.operating_order
+        ordered = operating.select { |c| all_entities.include?(c) }
+        remaining = all_entities.reject { |c| ordered.include?(c) }
+
+        (ordered + remaining).map { |corporation| [nil, corporation] }
       end
 
       def status_actions_for(entity)
@@ -3615,7 +3607,7 @@ var el = document.getElementById(rawId);
       end
 
       def min_width(entity)
-        PLAYER_COL_MAX_WIDTH if entity.companies.size > 1 || @game.format_currency(entity.value).size > 6
+        PLAYER_COL_MAX_WIDTH if entity.companies.size > 1 || @game.format_currency(@game.player_value(entity)).size > 6
       end
     end
   end
