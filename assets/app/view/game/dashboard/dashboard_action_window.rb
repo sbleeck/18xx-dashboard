@@ -370,7 +370,7 @@ module View
               price = bundle.respond_to?(:price) ? bundle.price.to_i : 0
 
               click_handler = lambda do
-                kwargs = { bundle: bundle, shares: shares }
+                kwargs = { shares: shares }
                 kwargs[:percent] = bundle.percent if bundle.respond_to?(:percent) && bundle.percent
                 kwargs[:share_price] = bundle.share_price if bundle.respond_to?(:share_price) && bundle.share_price
                 process_action(Engine::Action::SellShares.new(player, **kwargs))
@@ -475,6 +475,122 @@ module View
           false
         end
 
+        ISSUE_SHARE_ACTIONS = %w[
+          issue
+          issue_shares
+          reissue
+          reissue_shares
+          corporate_sell_shares
+          sell_shares
+        ].freeze
+
+        REDEEM_SHARE_ACTIONS = %w[
+          redeem
+          redeem_shares
+          corporate_buy_shares
+          buy_shares
+        ].freeze
+
+        def resolve_issue_step_for(entity, fallback_step = nil)
+          return nil unless entity
+
+          if @game.round.respond_to?(:step_for)
+            ISSUE_SHARE_ACTIONS.each do |act|
+              found = begin
+                @game.round.step_for(entity, act)
+              rescue StandardError
+                nil
+              end
+              return found if found
+            end
+          end
+
+          entity_actions = actions_for(entity).compact.map(&:to_s)
+          return nil if (entity_actions & ISSUE_SHARE_ACTIONS).empty?
+
+          if fallback_step &&
+             (!fallback_step.respond_to?(:active?) || fallback_step.active?) &&
+             (fallback_step.respond_to?(:issuable_shares) || fallback_step.respond_to?(:issuable_bundles))
+            return fallback_step
+          end
+
+          round_steps = @game.round.respond_to?(:steps) ? (@game.round.steps || []) : []
+          round_steps.find do |s|
+            (!s.respond_to?(:active?) || s.active?) &&
+              (s.respond_to?(:issuable_shares) || s.respond_to?(:issuable_bundles))
+          end || fallback_step
+        end
+
+        def resolve_redeem_step_for(entity, fallback_step = nil)
+          return nil unless entity
+
+          if @game.round.respond_to?(:step_for)
+            REDEEM_SHARE_ACTIONS.each do |act|
+              found = begin
+                @game.round.step_for(entity, act)
+              rescue StandardError
+                nil
+              end
+              return found if found
+            end
+          end
+
+          entity_actions = actions_for(entity).compact.map(&:to_s)
+          return nil if (entity_actions & REDEEM_SHARE_ACTIONS).empty?
+
+          if fallback_step &&
+             (!fallback_step.respond_to?(:active?) || fallback_step.active?) &&
+             (fallback_step.respond_to?(:redeemable_shares) ||
+              fallback_step.respond_to?(:redeemable_bundles) ||
+              fallback_step.respond_to?(:buyable_shares))
+            return fallback_step
+          end
+
+          round_steps = @game.round.respond_to?(:steps) ? (@game.round.steps || []) : []
+          round_steps.find do |s|
+            (!s.respond_to?(:active?) || s.active?) &&
+              (s.respond_to?(:redeemable_shares) || s.respond_to?(:redeemable_bundles))
+          end || fallback_step
+        end
+
+        def fetch_issue_bundles_for(issue_step, entity)
+          return [] unless issue_step && entity
+
+          raw_bundles =
+            if issue_step.respond_to?(:issuable_shares)
+              begin
+                issue_step.issuable_shares(entity) || []
+              rescue ArgumentError
+                issue_step.issuable_shares || []
+              end
+            elsif issue_step.respond_to?(:issuable_bundles)
+              begin
+                issue_step.issuable_bundles(entity) || []
+              rescue ArgumentError
+                issue_step.issuable_bundles || []
+              end
+            elsif @game.respond_to?(:issuable_shares)
+              @game.issuable_shares(entity) || []
+            else
+              []
+            end
+
+          raw_bundles.compact.map do |raw|
+            if defined?(Engine::ShareBundle) && raw.is_a?(Engine::ShareBundle)
+              raw
+            elsif raw.respond_to?(:to_bundle)
+              raw.to_bundle
+            else
+              Engine::ShareBundle.new(Array(raw))
+            end
+          end.uniq do |b|
+            corp_id = b.respond_to?(:corporation) && b.corporation.respond_to?(:id) ? b.corporation.id : nil
+            [corp_id, b.respond_to?(:percent) ? b.percent : b.shares.size, b.respond_to?(:price) ? b.price : 0]
+          end
+        rescue StandardError
+          []
+        end
+
         def corporate_action_entities
           step = @game.round.active_step
           return [] unless step
@@ -484,58 +600,32 @@ module View
           return [] unless corporation_or_minor?(target)
 
           candidate = target
-          player = active_player
-
           candidate_step = active_step_for(candidate) || step
+          candidate_actions = actions_for(candidate).compact.map(&:to_s).uniq
 
-          player_actions = player ? actions_for(player).compact.map(&:to_s) : []
-          global_actions = candidate_step.respond_to?(:current_actions) ? (candidate_step.current_actions || []).map(&:to_s) : []
-          candidate_actions = (actions_for(candidate).compact.map(&:to_s) + player_actions + global_actions).uniq
+          issue_step = resolve_issue_step_for(candidate, candidate_step)
+          redeem_step = resolve_redeem_step_for(candidate, candidate_step)
 
-          round_steps = @game.round.respond_to?(:steps) ? (@game.round.steps || []) : []
-          issue_step = round_steps.find do |s|
-            s.respond_to?(:issuable_shares) || s.respond_to?(:issuable_bundles)
-          end || candidate_step
-
-          redeem_step = round_steps.find do |s|
-            s.respond_to?(:redeemable_shares) || s.respond_to?(:redeemable_bundles)
-          end || candidate_step
-
-          issuable = begin
-            res = []
-            if issue_step.respond_to?(:issuable_shares)
-              res = begin; issue_step.issuable_shares(candidate) || []; rescue ArgumentError; issue_step.issuable_shares || []; end
-            elsif issue_step.respond_to?(:issuable_bundles)
-              res = begin; issue_step.issuable_bundles(candidate) || []; rescue ArgumentError; issue_step.issuable_bundles || []; end
-            end
-            res = @game.issuable_shares(candidate) || [] if res.empty? && @game.respond_to?(:issuable_shares)
-            res
-          rescue StandardError
-            []
-          end
+          issuable = issue_step ? fetch_issue_bundles_for(issue_step, candidate) : []
 
           redeemable = begin
             res = []
-            if redeem_step.respond_to?(:redeemable_shares)
-              res = begin; redeem_step.redeemable_shares(candidate) || []; rescue ArgumentError; redeem_step.redeemable_shares || []; end
-            elsif redeem_step.respond_to?(:redeemable_bundles)
-              res = begin; redeem_step.redeemable_bundles(candidate) || []; rescue ArgumentError; redeem_step.redeemable_bundles || []; end
+            if redeem_step
+              if redeem_step.respond_to?(:redeemable_shares)
+                res = begin; redeem_step.redeemable_shares(candidate) || []; rescue ArgumentError; redeem_step.redeemable_shares || []; end
+              elsif redeem_step.respond_to?(:redeemable_bundles)
+                res = begin; redeem_step.redeemable_bundles(candidate) || []; rescue ArgumentError; redeem_step.redeemable_bundles || []; end
+              elsif @game.respond_to?(:redeemable_shares)
+                res = @game.redeemable_shares(candidate) || []
+              end
             end
-            res = @game.redeemable_shares(candidate) || [] if res.empty? && @game.respond_to?(:redeemable_shares)
             res
           rescue StandardError
             []
           end
 
-          can_issue =
-            (candidate_actions &
-             %w[issue issue_shares reissue reissue_shares corporate_sell_shares sell_shares]).any? &&
-            issuable.compact.any?
-
-          can_redeem =
-            (candidate_actions &
-             %w[redeem redeem_shares corporate_buy_shares buy_shares]).any? &&
-            redeemable.compact.any?
+          can_issue = (candidate_actions & ISSUE_SHARE_ACTIONS).any? && issuable.compact.any?
+          can_redeem = (candidate_actions & REDEEM_SHARE_ACTIONS).any? && redeemable.compact.any?
 
           can_issue || can_redeem ? [[candidate, candidate_actions]] : []
         end
@@ -845,34 +935,6 @@ module View
           )
         end
 
-        def render_generic_fallback(step, entity, actions)
-          return nil unless step && entity
-
-          if actions.include?('choose') && (step.respond_to?(:choices) || step.respond_to?(:choices_for))
-            choice_node = render_generic_choice(step, entity)
-            return choice_node if choice_node
-          end
-          supported = %w[
-            pass undo redo bankrupt lay_tile place_token hex_token buy_token
-            run_routes dividend payout withhold half split
-            buy_train sell_train discard_train swap_train borrow_train buy_power
-            scrap_train surrender_train surrender
-            issue issue_shares reissue reissue_shares redeem redeem_shares
-            buy_shares sell_shares corporate_buy_shares corporate_sell_shares
-            take_loan payoff_loan buy_company acquire_company
-            corporate_sell_company corporate_buy_company
-            choose assign special_buy convert switch_trains reassign_trains
-            double_head_trains combined_trains merge view_merge_options buy_corporation
-            par bid
-          ]
-          unhandled = unhandled_actions(actions, supported)
-          return nil if unhandled.empty?
-
-          step_desc = step_description(step) || step.class.name.to_s.split('::').last
-          h(:div, { style: { width: '100%', padding: '0.5rem 0.75rem', marginBottom: '0.5rem', backgroundColor: '#fef3c7', border: '2px solid #f59e0b', borderRadius: '6px', color: '#92400e', fontSize: '0.85rem', fontWeight: 'bold', boxSizing: 'border-box' } },
-            "⚠️ Unsupported Dashboard action: [#{unhandled.join(', ')}] (Step: #{step_desc})")
-        end
-
         def render_zone3_abilities(entity)
           return nil unless entity
 
@@ -898,6 +960,7 @@ module View
 
           ability_boxes = active_ability_companies.map do |c|
             card_text = (c.sym || c.name).to_s
+            is_selected = (@selected_company == c)
             click_handler = lambda {
               if @selected_company == c
                 (store(:selected_company, nil)
@@ -910,64 +973,31 @@ module View
                 []
               end || []
 
-              if c_actions.include?('buy_shares') && (ability = @game.abilities(c, :exchange))
-                step = @game.round.active_step(c)
-                valid_shares = []
-                if step.respond_to?(:can_gain?)
-                  @game.exchange_corporations(ability).each do |corp|
-                    ipo_share = corp.shares.find { |s| !s.president }
-                    valid_shares << ipo_share if ipo_share && ability.from.include?(:ipo) && step.can_gain?(c.owner, ipo_share, exchange: true)
-
-                    pool_share = @game.share_pool.shares_by_corporation[corp]&.first
-                    valid_shares << pool_share if pool_share && ability.from.include?(:market) && step.can_gain?(c.owner, pool_share, exchange: true)
-
-                    reserved = corp.reserved_shares&.first
-                    valid_shares << reserved if reserved && ability.from.include?(:reserved) && step.can_gain?(c.owner, reserved, exchange: true)
-                  end
-                end
-                if valid_shares.any?
-                  process_action(Engine::Action::BuyShares.new(c, bundle: valid_shares.first.to_bundle))
-                  Engine::Action::BuyShares.new(c, shares: valid_shares.first)
-                  next
-                end
-              end
-
-              if c_actions.include?('sell_company')
+              # Direct one-click execution only when the company has a single unambiguous action
+              if c_actions == ['sell_company']
                 process_action(Engine::Action::SellCompany.new(entity, company: c, price: c.value))
                 next
               end
 
-              if c_actions.include?('purchase_train')
+              if c_actions == ['purchase_train']
                 process_action(Engine::Action::PurchaseTrain.new(c))
                 next
               end
 
-              if c_actions.include?('manual_close_company')
+              if c_actions == ['manual_close_company']
                 process_action(Engine::Action::ManualCloseCompany.new(c))
                 next
               end
 
               store(:selected_company, c)
-              active_a = (c.respond_to?(:all_abilities) ? c.all_abilities : []).dup.concat(c.abilities || []).find do |a|
-                !((a.respond_to?(:passive?) && a.passive?) || (a.respond_to?(:passive) && a.passive) || (a.respond_to?(:closed?) && a.closed?) || (a.respond_to?(:used?) && a.used? && !(a.respond_to?(:count) && a.count && a.count.positive?)))
-              end
-
-              if active_a && !%i[tile_lay token teleport hex_bonus choose_ability assign_corporation].include?(active_a.type)
-                begin
-                  process_action(Engine::Action::UseAbility.new(c, ability: active_a, company: c))
-                rescue StandardError
-                  begin
-                    process_action(Engine::Action::UseAbility.new(entity, ability: active_a, company: c))
-                  rescue StandardError
-                  end
-                end
-              end
             }
 
             c_hexes = resolve_target_hexes(c)
+            card_classes = %w[game-card action-buy clickable]
+            card_classes << 'active' if is_selected
             wrap_node = render_railcard(
               card_text,
-              %w[game-card action-buy clickable],
+              card_classes,
               click_handler,
               build_company_tooltip(c),
               nil,
@@ -1000,19 +1030,176 @@ module View
             end
           end
 
+          rows = [
+            h(:div, {
+                style: {
+                  width: '100%',
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'flex-start',
+                  gap: '0.4rem',
+                },
+              }, [
+              h(:span, { style: { fontSize: '0.92rem', fontWeight: 'bold', color: '#333', flexShrink: '0' } }, 'Abilities:'),
+              h(:div, { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' } }, ability_boxes),
+            ]),
+          ]
+
+          if @selected_company && active_ability_companies.include?(@selected_company)
+            detail_node = render_selected_company_ability_controls(@selected_company, entity)
+            rows << detail_node if detail_node
+          end
+
+          return rows.first if rows.size == 1
+
+          h(:div, { style: { width: '100%', display: 'flex', flexDirection: 'column', gap: '0.35rem' } }, rows)
+        end
+
+        def render_selected_company_ability_controls(company, entity)
+          c_actions = begin
+            @game.round.actions_for(company)
+          rescue StandardError
+            []
+          end || []
+          return nil if c_actions.empty?
+
+          btn_style = {
+            padding: '0.25rem 0.6rem',
+            fontSize: '0.82rem',
+            fontWeight: 'bold',
+            backgroundColor: '#2563eb',
+            color: '#ffffff',
+            border: 'none',
+            borderRadius: '4px',
+            cursor: 'pointer',
+          }
+
+          action_nodes = []
+
+          if c_actions.include?('choose_ability')
+            c_step = @game.round.respond_to?(:step_for) ? @game.round.step_for(company, 'choose_ability') : @game.round.active_step(company)
+            choices = begin
+              c_step.respond_to?(:choices_ability) ? (c_step.choices_ability(company) || {}) : {}
+            rescue StandardError
+              {}
+            end
+            choice_buttons = choices.map do |choice, label|
+              text = (label || choice).to_s
+              h(:button, {
+                  style: btn_style,
+                  on: { click: -> { process_action(Engine::Action::ChooseAbility.new(company, choice: choice)) } },
+                }, text)
+            end
+            action_nodes << render_action_row("#{company.sym} Choice:", choice_buttons) if choice_buttons.any?
+          end
+
+          if c_actions.include?('assign') && @game.respond_to?(:abilities) && @game.abilities(company, :assign_corporation)
+            a_step = @game.round.respond_to?(:step_for) ? @game.round.step_for(company, 'assign') : @game.round.active_step(company)
+            corps = begin
+              a_step.respond_to?(:assignable_corporations) ? Array(a_step.assignable_corporations(company)) : []
+            rescue StandardError
+              []
+            end
+            if corps.any?
+              corp_buttons = corps.map do |corp|
+                h(:button, {
+                    style: btn_style,
+                    on: { click: -> { process_action(Engine::Action::Assign.new(company, target: corp)) } },
+                  }, "Assign to #{corp.name}")
+              end
+              action_nodes << render_action_row("#{company.sym} Assign:", corp_buttons)
+            end
+          end
+
+          if c_actions.include?('buy_shares') && @game.respond_to?(:abilities) && (ability = @game.abilities(company, :exchange))
+            ex_step = @game.round.respond_to?(:step_for) ? @game.round.step_for(company, 'buy_shares') : @game.round.active_step(company)
+            exchange_buttons = []
+            if ex_step.respond_to?(:can_gain?) && @game.respond_to?(:exchange_corporations)
+              @game.exchange_corporations(ability).each do |corp|
+                candidates = []
+                if ability.from.include?(:ipo)
+                  ipo_share = corp.shares.find { |s| !s.president }
+                  candidates << [ipo_share, 'IPO'] if ipo_share && ex_step.can_gain?(company.owner, ipo_share, exchange: true)
+                end
+                if ability.from.include?(:market)
+                  pool_share = @game.share_pool.shares_by_corporation[corp]&.first
+                  candidates << [pool_share, 'Market'] if pool_share && ex_step.can_gain?(company.owner, pool_share, exchange: true)
+                end
+                if ability.from.include?(:reserved)
+                  reserved = corp.reserved_shares&.first
+                  candidates << [reserved, 'Reserved'] if reserved && ex_step.can_gain?(company.owner, reserved, exchange: true)
+                end
+
+                candidates.each do |share, source_label|
+                  exchange_buttons << h(:button, {
+                                          style: btn_style,
+                                          on: { click: -> { process_action(Engine::Action::BuyShares.new(company, shares: share)) } },
+                                        }, "Exchange for #{corp.name} (#{source_label})")
+                end
+              end
+            end
+            action_nodes << render_action_row("#{company.sym} Exchange:", exchange_buttons) if exchange_buttons.any?
+          end
+
+          direct_buttons = []
+          if c_actions.include?('purchase_train')
+            ability = @game.respond_to?(:abilities) ? @game.abilities(company, :purchase_train) : nil
+            train = @game.respond_to?(:depot) ? @game.depot.depot_trains.first : nil
+            text = if train && ability&.free
+                     "Acquire #{train.name} train"
+                   elsif train
+                     "Purchase #{train.name} (#{@game.format_currency(train.price)})"
+                   else
+                     'Purchase Train'
+                   end
+            direct_buttons << h(:button, {
+                                  style: btn_style,
+                                  on: { click: -> { process_action(Engine::Action::PurchaseTrain.new(company)) } },
+                                }, text)
+          end
+
+          if c_actions.include?('sell_company')
+            direct_buttons << h(:button, {
+                                  style: btn_style.merge(backgroundColor: '#dc2626'),
+                                  on: { click: -> { process_action(Engine::Action::SellCompany.new(entity, company: company, price: company.value)) } },
+                                }, "Sell #{company.sym} (#{@game.format_currency(company.value)})")
+          end
+
+          if c_actions.include?('manual_close_company')
+            direct_buttons << h(:button, {
+                                  style: btn_style.merge(backgroundColor: '#dc2626'),
+                                  on: { click: -> { process_action(Engine::Action::ManualCloseCompany.new(company)) } },
+                                }, "Close #{company.sym}")
+          end
+
+          action_nodes << render_action_row("#{company.sym}:", direct_buttons) if direct_buttons.any?
+
+          if c_actions.include?('buy_train') && !@game.round.active_step.respond_to?(:buyable_trains)
+            bt_step = @game.round.respond_to?(:step_for) ? @game.round.step_for(company, 'buy_train') : nil
+            if bt_step && bt_step.respond_to?(:buyable_trains) && company.owner
+              train_node = render_buyable_trains(bt_step, company.owner)
+              action_nodes << train_node if train_node
+            elsif defined?(BuyTrains)
+              action_nodes << h(BuyTrains, show_other_players: false, corporation: company.owner)
+            end
+          end
+
+          return nil if action_nodes.empty?
+
           h(:div, {
               style: {
                 width: '100%',
+                padding: '0.35rem 0.5rem',
+                backgroundColor: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                borderRadius: '6px',
                 display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'flex-start',
-                gap: '0.4rem',
+                flexDirection: 'column',
+                gap: '0.25rem',
+                boxSizing: 'border-box',
               },
-            }, [
-            h(:span, { style: { fontSize: '0.92rem', fontWeight: 'bold', color: '#333', flexShrink: '0' } }, 'Abilities:'),
-            h(:div, { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' } }, ability_boxes),
-          ])
+            }, action_nodes)
         end
 
         # --- START FIX ---
@@ -1026,17 +1213,19 @@ module View
 
           supported = %w[
             pass undo redo bankrupt lay_tile place_token hex_token buy_token
+            remove_token remove_hex_token remove_border
             run_routes dividend payout withhold half split destination_connection
             buy_train sell_train discard_train swap_train borrow_train buy_power
             scrap_train surrender_train surrender
             issue issue_shares reissue reissue_shares redeem redeem_shares
             buy_shares sell_shares corporate_buy_shares corporate_sell_shares
             short short_shares
-            take_loan payoff_loan buy_company buy_companies acquire_company
+            take_loan payoff_loan payoff_debt payoff_player_debt payoff_player_debt_partial
+            buy_company buy_companies sell_company acquire_company
             corporate_sell_company corporate_buy_company select_multiple_companies
-            choose assign special_buy convert switch_trains reassign_trains
+            choose choose_ability assign special_buy convert switch_trains reassign_trains
             double_head_trains combined_trains merge view_merge_options buy_corporation
-            par bid
+            par bid move_bid blind_bid offer respond purchase_train manual_close_company
           ]
           unhandled = unhandled_actions(actions, supported)
           return nil if unhandled.empty?
@@ -1911,8 +2100,23 @@ module View
                     }, "Bid #{target_name} (#{@game.format_currency(current_price)})"),
                 ]
                 rows << render_action_row('Place Bid:', bid_controls)
+
+                if actions.include?('move_bid') && step.respond_to?(:moveable_bids)
+                  move_row = render_move_bid_actions(step, entity, active_target)
+                  rows << move_row if move_row
+                end
               end
             end
+          end
+
+          if actions.include?('blind_bid')
+            blind_node = render_blind_bid_step(step, entity)
+            rows << blind_node if blind_node
+          end
+
+          if actions.include?('offer') || actions.include?('respond')
+            offer_node = render_offer_and_respond_step(step, entity, actions)
+            rows << offer_node if offer_node
           end
 
           if actions.include?('choose')
@@ -2025,8 +2229,345 @@ module View
           render_action_row('Discard Trains:', train_boxes)
         end
 
+        def render_move_bid_actions(step, entity, target)
+          return nil unless step && entity && target && step.respond_to?(:moveable_bids)
+
+          moveable = begin
+            step.moveable_bids(entity, target) || {}
+          rescue StandardError
+            {}
+          end
+          return nil if moveable.empty?
+
+          min_b = begin
+            step.respond_to?(:min_bid) ? step.min_bid(target).to_i : 0
+          rescue StandardError
+            0
+          end
+
+          move_buttons = []
+          moveable.each do |from_comp, bids|
+            Array(bids).each do |b|
+              from_price = b.respond_to?(:price) ? b.price.to_i : b[:price].to_i
+              max_b = begin
+                if step.respond_to?(:max_move_bid)
+                  step.max_move_bid(entity, target, from_price).to_i
+                else
+                  (entity.respond_to?(:cash) ? entity.cash.to_i : 0) + from_price
+                end
+              rescue StandardError
+                from_price
+              end
+              next if max_b < min_b
+
+              from_name = from_comp.respond_to?(:sym) && from_comp.sym ? from_comp.sym : from_comp.name
+              target_name = target.respond_to?(:sym) && target.sym ? target.sym : target.name
+              click_move = lambda do
+                if min_b == max_b
+                  process_action(Engine::Action::MoveBid.new(
+                    entity,
+                    company: target,
+                    from_company: from_comp,
+                    price: min_b,
+                    from_price: from_price
+                  ))
+                else
+                  show_price_dialog(
+                    "Move bid from #{from_name} (#{@game.format_currency(from_price)}) to #{target_name}:",
+                    min_b,
+                    max_b,
+                    min_b,
+                    lambda do |price_val|
+                      process_action(Engine::Action::MoveBid.new(
+                        entity,
+                        company: target,
+                        from_company: from_comp,
+                        price: price_val,
+                        from_price: from_price
+                      ))
+                    end
+                  )
+                end
+              end
+
+              move_buttons << h(:button, {
+                                  style: {
+                                    padding: '0 10px',
+                                    height: '1.85rem',
+                                    fontSize: '0.82rem',
+                                    fontWeight: 'bold',
+                                    backgroundColor: '#f8fafc',
+                                    color: '#0f172a',
+                                    border: '1px solid #94a3b8',
+                                    borderRadius: '4px',
+                                    cursor: 'pointer',
+                                  },
+                                  on: { click: click_move },
+                                }, "From #{from_name} (#{@game.format_currency(from_price)})")
+            end
+          end
+
+          return nil if move_buttons.empty?
+
+          render_action_row('Move Bid:', move_buttons)
+        end
+
+        def render_blind_bid_step(step, entity)
+          return nil unless step && entity && step.respond_to?(:blind_choices)
+
+          choices = begin
+            Array(step.blind_choices(entity))
+          rescue StandardError
+            []
+          end
+          return nil if choices.empty?
+
+          max_val = begin
+            step.respond_to?(:blind_max) ? step.blind_max(entity).to_i : (entity.respond_to?(:cash) ? entity.cash.to_i : 0)
+          rescue StandardError
+            0
+          end
+
+          storage_prefix = "cmd_blind_bid_#{entity.id}_"
+          input_nodes = choices.map.with_index do |choice_entity, idx|
+            label = begin
+              step.respond_to?(:blind_label) ? step.blind_label(choice_entity).to_s : choice_entity.name.to_s
+            rescue StandardError
+              choice_entity.to_s
+            end
+            key = "#{storage_prefix}#{idx}"
+            val = (Lib::Storage[key] || 0).to_i
+
+            h(:div, { style: { display: 'inline-flex', alignItems: 'center', gap: '0.3rem', margin: '0.15rem 0.4rem 0.15rem 0' } }, [
+              h(:span, { style: { fontSize: '0.84rem', fontWeight: '600', color: '#334155' } }, "#{label}:"),
+              h(:input, {
+                  attrs: { type: 'number', min: 0, max: max_val, value: val.to_s },
+                  style: {
+                    width: '4.5rem',
+                    height: '1.75rem',
+                    fontFamily: FONT_MONEY,
+                    textAlign: 'right',
+                    padding: '0 4px',
+                    border: '1px solid #cbd5e1',
+                    borderRadius: '4px',
+                  },
+                  on: {
+                    input: lambda { |e|
+                      v = [[`#{e}.target.value`.to_i, 0].max, max_val].min
+                      Lib::Storage[key] = v
+                    },
+                  },
+                }),
+            ])
+          end
+
+          submit_click = lambda do
+            amounts = choices.each_index.map do |idx|
+              key = "#{storage_prefix}#{idx}"
+              v = (Lib::Storage[key] || 0).to_i
+              Lib::Storage[key] = nil
+              v
+            end
+            process_action(Engine::Action::BlindBid.new(entity, bids: amounts))
+          end
+
+          submit_btn = h(:button, {
+                           style: {
+                             padding: '0 12px',
+                             height: '1.85rem',
+                             fontSize: '0.85rem',
+                             fontWeight: 'bold',
+                             backgroundColor: '#2563eb',
+                             color: '#ffffff',
+                             border: 'none',
+                             borderRadius: '4px',
+                             cursor: 'pointer',
+                           },
+                           on: { click: submit_click },
+                         }, 'Enter Blind Bid')
+
+          render_action_row('Blind Bid:', input_nodes + [submit_btn])
+        end
+
+        def render_offer_and_respond_step(step, entity, actions)
+          return nil unless step && entity
+
+          rows = []
+
+          if actions.include?('respond') && step.respond_to?(:offers)
+            pending_offers = begin
+              Array(step.offers).select do |offer|
+                !step.respond_to?(:can_respond?) || step.can_respond?(entity, offer)
+              end
+            rescue StandardError
+              []
+            end
+
+            pending_offers.each do |offer|
+              offer_label = begin
+                step.respond_to?(:offer_text) ? step.offer_text(offer).to_s : 'Offer'
+              rescue StandardError
+                'Offer'
+              end
+              responder = offer[:responder] || entity
+
+              accept_btn = h(:button, {
+                               style: { padding: '0.25rem 0.65rem', fontSize: '0.82rem', fontWeight: 'bold', backgroundColor: '#16a34a', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' },
+                               on: { click: -> { process_action(Engine::Action::Respond.new(responder, corporation: offer[:corporation], company: offer[:company], accept: true)) } },
+                             }, 'Accept')
+              reject_btn = h(:button, {
+                               style: { padding: '0.25rem 0.65rem', fontSize: '0.82rem', fontWeight: 'bold', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' },
+                               on: { click: -> { process_action(Engine::Action::Respond.new(responder, corporation: offer[:corporation], company: offer[:company], accept: false)) } },
+                             }, 'Reject')
+
+              rows << render_action_row('Respond:', [
+                h(:span, { style: { fontSize: '0.84rem', color: '#1e293b', fontWeight: '600' } }, offer_label),
+                accept_btn,
+                reject_btn,
+              ])
+            end
+          end
+
+          if actions.include?('offer')
+            # Auction-style offer (e.g. offering a company from current player's pile)
+            if !step.respond_to?(:price_minmax) && step.respond_to?(:available)
+              offerables = begin
+                Array(step.available).compact
+              rescue StandardError
+                []
+              end
+              if offerables.any?
+                offer_cards = offerables.map do |comp|
+                  card_text = (comp.respond_to?(:sym) && comp.sym ? comp.sym : comp.name).to_s
+                  render_railcard(
+                    card_text,
+                    %w[game-card action-buy clickable card-private],
+                    -> { process_action(Engine::Action::Offer.new(entity, company: comp)) },
+                    build_company_tooltip(comp),
+                    nil,
+                    "cmd_offer_company_#{comp.id}",
+                    nil,
+                    entity: comp
+                  )
+                end
+                rows << render_action_row('Offer Company:', offer_cards)
+              end
+            end
+          end
+
+          return nil if rows.empty?
+
+          h(:div, { style: { display: 'flex', flexDirection: 'column', gap: '0.3rem', width: '100%' } }, rows)
+        end
+
+        def render_player_debt_actions(_step, entity, actions)
+          return nil unless entity && (%w[payoff_player_debt payoff_player_debt_partial] & actions).any?
+
+          buttons = []
+          debt = entity.respond_to?(:debt) ? entity.debt.to_i : 0
+          cash = entity.respond_to?(:cash) ? entity.cash.to_i : 0
+
+          if actions.include?('payoff_player_debt')
+            label = debt.positive? ? "Pay Off Debt (#{@game.format_currency(debt)})" : 'Pay Off Debt'
+            buttons << h(:button, {
+                           style: {
+                             padding: '0 12px',
+                             height: '1.85rem',
+                             fontSize: '0.85rem',
+                             fontWeight: 'bold',
+                             backgroundColor: '#2563eb',
+                             color: '#ffffff',
+                             border: 'none',
+                             borderRadius: '4px',
+                             cursor: 'pointer',
+                           },
+                           on: { click: -> { process_action(Engine::Action::PayoffPlayerDebt.new(entity)) } },
+                         }, label)
+          end
+
+          if actions.include?('payoff_player_debt_partial')
+            max_pay = [cash, debt].select(&:positive?).min || cash
+            if max_pay.positive?
+              click_partial = lambda do
+                show_price_dialog(
+                  "Pay Partial Debt (1-#{max_pay}):",
+                  1,
+                  max_pay,
+                  max_pay,
+                  ->(amount) { process_action(Engine::Action::PayoffPlayerDebtPartial.new(entity, amount: amount)) }
+                )
+              end
+              buttons << h(:button, {
+                             style: {
+                               padding: '0 12px',
+                               height: '1.85rem',
+                               fontSize: '0.85rem',
+                               fontWeight: 'bold',
+                               backgroundColor: '#ffffff',
+                               color: '#0f172a',
+                               border: '1px solid #94a3b8',
+                               borderRadius: '4px',
+                               cursor: 'pointer',
+                             },
+                             on: { click: click_partial },
+                           }, 'Pay Partial Debt...')
+            end
+          end
+
+          return nil if buttons.empty?
+
+          render_action_row('Player Debt:', buttons)
+        end
+
+        def render_split_actions(_step, entity, actions)
+          return nil unless entity && actions.include?('split')
+
+          splittable = begin
+            (@game.corporations || []).select do |corp|
+              @game.respond_to?(:can_split?) && @game.can_split?(corp, entity)
+            end
+          rescue StandardError
+            []
+          end
+          return nil if splittable.empty?
+
+          split_buttons = splittable.map do |corp|
+            h(:button, {
+                style: {
+                  padding: '0 10px',
+                  height: '1.85rem',
+                  fontSize: '0.84rem',
+                  fontWeight: 'bold',
+                  backgroundColor: '#2563eb',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                },
+                on: { click: -> { process_action(Engine::Action::Split.new(entity, corporation: corp)) } },
+              }, "Split #{corp.name}")
+          end
+
+          render_action_row('Split:', split_buttons)
+        end
+
+        def render_map_removal_hint(actions)
+          hints = []
+          hints << 'Click a token on the map to remove it' if actions.include?('remove_token')
+          hints << 'Click a hex on the map to remove its token' if actions.include?('remove_hex_token')
+          hints << 'Click a border on the map to remove it' if actions.include?('remove_border')
+          return nil if hints.empty?
+
+          render_action_row('Map Action:', [
+            h(:span, { style: { fontSize: '0.85rem', color: '#1e293b', fontWeight: '600' } }, hints.join(' · ')),
+          ])
+        end
+
         def render_loan_actions(_step, entity, actions)
-          return nil unless entity && (%w[take_loan payoff_loan] & actions).any?
+          owner = entity.respond_to?(:player) && entity.player && entity.player != entity ? entity.player : nil
+          owner_actions = owner ? actions_for(owner).compact.map(&:to_s) : []
+          has_payoff_debt = actions.include?('payoff_debt') || owner_actions.include?('payoff_debt')
+          return nil unless entity && ((%w[take_loan payoff_loan] & actions).any? || has_payoff_debt)
 
           buttons = []
           escaped_id = entity.id.to_s
@@ -2090,6 +2631,35 @@ module View
                            },
                            on: { click: click_payoff },
                          }, 'Repay Loan')
+          end
+
+          if has_payoff_debt
+            debt_entity = owner && owner_actions.include?('payoff_debt') ? owner : entity
+            may_contribute = if debt_entity == owner && _step.respond_to?(:president_may_contribute?)
+                               begin
+                                 _step.president_may_contribute?(entity)
+                               rescue ArgumentError
+                                 true
+                               end
+                             else
+                               true
+                             end
+            if debt_entity && may_contribute
+              buttons << h(:button, {
+                             style: {
+                               padding: '0 12px',
+                               height: '1.85rem',
+                               fontSize: '0.85rem',
+                               fontWeight: 'bold',
+                               backgroundColor: '#dc2626',
+                               color: '#fff',
+                               border: 'none',
+                               borderRadius: '4px',
+                               cursor: 'pointer',
+                             },
+                             on: { click: -> { process_action(Engine::Action::PayoffDebt.new(debt_entity)) } },
+                           }, 'Contribute Cash / Pay Debt')
+            end
           end
 
           return nil if buttons.empty?
@@ -2215,75 +2785,27 @@ module View
         def render_buy_tokens(step, entity)
           return nil unless entity && step
 
-          tokens = if step.respond_to?(:buyable_tokens)
-                     step.buyable_tokens(entity) || []
-                   elsif step.respond_to?(:available_tokens)
-                     step.available_tokens(entity) || []
-                   elsif step.respond_to?(:tokens)
-                     step.tokens(entity) || []
-                   else
-                     []
-                   end
-
-          return nil if tokens.empty?
-
-          token_cost_fn = lambda do |num|
-            if step.respond_to?(:token_cost)
-              begin
-                step.token_cost(entity) * num
-              rescue ArgumentError
-                step.token_cost * num
-              end
-            elsif step.respond_to?(:price_for_tokens)
-              step.price_for_tokens(entity, num)
-            elsif tokens.first.respond_to?(:price) && tokens.first.price
-              tokens.first.price * num
-            else
-              0
-            end
+          if defined?(View::Game::Round::BuyToken)
+            return h(View::Game::Round::BuyToken, entity: entity)
           end
 
-          buttons = tokens.map.with_index(1) do |token, num|
-            price = token_cost_fn.call(num)
-            price_str = price.positive? ? @game.format_currency(price) : 'Free'
-            can_afford = (entity.respond_to?(:cash) ? entity.cash : 0) >= price
-
-            click_handler = lambda {
-              process_action(Engine::Action::BuyToken.new(entity, token: token, price: price))
-            }
-
-            card_classes = %w[game-card action-buy]
-            card_classes << 'clickable' if can_afford
-            card = render_railcard(num.to_s, card_classes, (can_afford ? click_handler : nil))
-
-            h(:div, { style: { display: 'inline-flex', alignItems: 'center', gap: '0.3rem', margin: '0 0.2rem' } }, [
-              card,
-              h(:span, {
-                  style: {
-                    fontFamily: FONT_MONEY,
-                    color: can_afford ? COLOR_MONEY : '#9ca3af',
-                    fontWeight: 'bold',
-                    fontSize: '0.85rem',
-                    whiteSpace: 'nowrap',
-                  },
-                }, price_str),
-            ])
-          end
-
-          render_action_row('Number of Tokens to Buy:', buttons)
+          nil
         end
 
         def render_buyable_trains(step, entity)
           return nil unless entity && step
-          return nil unless step.respond_to?(:buyable_trains)
+          return nil unless step.respond_to?(:buyable_trains) || step.respond_to?(:sellable_trains)
 
-          step_buyable = begin
-            step.buyable_trains(entity) || []
-          rescue StandardError
-            []
-          end
-
-          return nil if step_buyable.empty?
+          step_buyable =
+            if step.respond_to?(:buyable_trains)
+              begin
+                step.buyable_trains(entity) || []
+              rescue StandardError
+                []
+              end
+            else
+              []
+            end
 
           depot = @game.depot
           train_boxes = []
@@ -2315,21 +2837,97 @@ module View
               false
             end
 
-          ebuy_active = must_buy
-
-          if step.respond_to?(:ebuy_president_can_contribute?)
-            begin
-              ebuy_active ||= step.ebuy_president_can_contribute?(entity.owner)
-            rescue StandardError
+          president_may_contribute =
+            if step.respond_to?(:president_may_contribute?)
+              begin
+                step.president_may_contribute?(entity)
+              rescue ArgumentError
+                begin
+                  step.president_may_contribute?(entity, nil)
+                rescue ArgumentError
+                  step.president_may_contribute?
+                end
+              rescue StandardError
+                false
+              end
+            else
+              false
             end
+
+          must_issue_before_ebuy =
+            begin
+              step.respond_to?(:must_issue_before_ebuy?) &&
+                step.must_issue_before_ebuy?(entity)
+            rescue StandardError
+              false
+            end
+
+          can_finance =
+            begin
+              step.respond_to?(:can_finance?) &&
+                step.can_finance?(entity)
+            rescue StandardError
+              false
+            end
+
+          must_take_loan =
+            begin
+              must_buy &&
+                step.respond_to?(:must_take_loan?) &&
+                step.must_take_loan?(entity)
+            rescue StandardError
+              false
+            end
+
+          can_buy_normal =
+            begin
+              (!step.respond_to?(:can_buy_train?) || step.can_buy_train?(entity)) &&
+                (!step.respond_to?(:room?) || step.room?(entity))
+            rescue StandardError
+              true
+            end
+
+          exchange_row = render_exchange_trains_row(step, entity, buying_power)
+          sell_row = render_sellable_trains_row(step, entity)
+
+          if step_buyable.empty? || !(can_buy_normal || must_buy)
+            extra_rows = [exchange_row, sell_row].compact
+            return nil if extra_rows.empty?
+            return extra_rows.first if extra_rows.size == 1
+
+            return h(:div, { style: { display: 'flex', flexDirection: 'column', gap: '0.25rem', width: '100%' } }, extra_rows)
           end
 
-          if step.respond_to?(:president_may_contribute?)
+          ebuy_only_cheapest =
             begin
-              ebuy_active ||= step.president_may_contribute?(entity)
+              if step.respond_to?(:ebuy_offer_only_cheapest_depot_train?)
+                step.ebuy_offer_only_cheapest_depot_train?
+              elsif @game.class.const_defined?(:EBUY_DEPOT_TRAIN_MUST_BE_CHEAPEST)
+                @game.class::EBUY_DEPOT_TRAIN_MUST_BE_CHEAPEST
+              else
+                false
+              end
             rescue StandardError
+              false
             end
-          end
+
+          cheapest_depot_price =
+            if ebuy_only_cheapest
+              prices = []
+              if step.respond_to?(:cheapest_train_price)
+                begin
+                  prices << step.cheapest_train_price(entity)
+                rescue StandardError
+                end
+              end
+              if depot.respond_to?(:min_depot_price)
+                begin
+                  prices << depot.min_depot_price
+                rescue StandardError
+                end
+              end
+              prices.compact.map(&:to_i).select(&:positive?).max
+            end
 
           depot_trains = []
           other_trains = []
@@ -2360,16 +2958,6 @@ module View
           end
 
           unique_depot_trains.each do |train|
-            can_buy =
-              begin
-                !step.respond_to?(:can_buy_train?) ||
-                  step.can_buy_train?(entity, train)
-              rescue StandardError
-                true
-              end
-
-            next unless can_buy
-
             variants = []
 
             variants = []
@@ -2509,15 +3097,15 @@ module View
               price = price.to_i
               can_afford = price <= buying_power
 
-              if !can_afford && ebuy_active && step.respond_to?(:can_ebuy?)
-                can_afford = begin
-                  step.can_ebuy?(entity, train) &&
-                    (
-                      !step.respond_to?(:min_depot_price) ||
-                      price == step.min_depot_price
-                    )
-                rescue StandardError
-                  false
+              if !can_afford && must_buy
+                if can_finance || must_take_loan
+                  can_afford = true
+                elsif president_may_contribute && !must_issue_before_ebuy
+                  can_afford =
+                    !ebuy_only_cheapest ||
+                    cheapest_depot_price.nil? ||
+                    cheapest_depot_price <= 0 ||
+                    price <= cheapest_depot_price
                 end
               end
 
@@ -2622,20 +3210,24 @@ module View
               next
             end
 
-            can_buy =
-              begin
-                !step.respond_to?(:can_buy_train?) ||
-                  step.can_buy_train?(entity, train)
-              rescue StandardError
-                false
-              end
-
-            next unless can_buy
-
             min_price = 1
             max_price = buying_power
+            fixed = begin
+              step.respond_to?(:fixed_price) ? step.fixed_price(train) : nil
+            rescue StandardError
+              nil
+            end
+            face_value_only = begin
+              step.respond_to?(:must_buy_at_face_value?) && step.must_buy_at_face_value?(train, entity)
+            rescue StandardError
+              false
+            end
 
-            if step.respond_to?(:spend_minmax)
+            if fixed
+              min_price = max_price = fixed.to_i
+            elsif face_value_only
+              min_price = max_price = train.price.to_i
+            elsif step.respond_to?(:spend_minmax)
               begin
                 min_price, max_price =
                   step.spend_minmax(entity, train)
@@ -2656,36 +3248,42 @@ module View
               "cmd_other_train_#{seller.id}_#{train.id}"
 
             click_handler = lambda do
-              menu_title =
-                "Buy #{train.name} from #{seller.name} " \
-                "(#{min_price}-#{max_price}):"
+              submit_other_buy = lambda do |price_value|
+                status_source_selector =
+                  "#train_wrapper_#{seller.id}_#{train.id}"
+                remember_card_transfer(
+                  kind: :train,
+                  item_id: train.id,
+                  source_type: :corporation,
+                  source_id: seller.id,
+                  variant: train.name,
+                  source_selector: status_source_selector
+                )
 
-              show_price_dialog(
-                menu_title,
-                min_price,
-                max_price,
-                min_price,
-                lambda do |price_value|
-                  status_source_selector =
-                    "#train_wrapper_#{seller.id}_#{train.id}"
-                  remember_card_transfer(
-                    kind: :train,
-                    item_id: train.id,
-                    source_type: :corporation,
-                    source_id: seller.id,
-                    variant: train.name,
-                    source_selector: status_source_selector
+                process_action(
+                  Engine::Action::BuyTrain.new(
+                    entity,
+                    train: train,
+                    price: price_value
                   )
+                )
+              end
 
-                  process_action(
-                    Engine::Action::BuyTrain.new(
-                      entity,
-                      train: train,
-                      price: price_value
-                    )
-                  )
-                end
-              )
+              if min_price == max_price
+                submit_other_buy.call(min_price)
+              else
+                menu_title =
+                  "Buy #{train.name} from #{seller.name} " \
+                  "(#{min_price}-#{max_price}):"
+
+                show_price_dialog(
+                  menu_title,
+                  min_price,
+                  max_price,
+                  min_price,
+                  submit_other_buy
+                )
+              end
             end
 
             card = render_railcard(
@@ -2727,78 +3325,159 @@ module View
             )
           end
 
-          return nil if train_boxes.empty?
+          rows = []
+          rows << render_action_row('Buy Train:', train_boxes) if train_boxes.any?
+          rows << exchange_row if exchange_row
+          rows << sell_row if sell_row
 
-          render_action_row('Buy Train:', train_boxes)
+          return nil if rows.empty?
+          return rows.first if rows.size == 1
+
+          h(:div, { style: { display: 'flex', flexDirection: 'column', gap: '0.25rem', width: '100%' } }, rows)
+        end
+
+        def render_exchange_trains_row(step, entity, buying_power)
+          return nil unless @game.respond_to?(:discountable_trains_for)
+
+          allowed = begin
+            !step.respond_to?(:discountable_trains_allowed?) || step.discountable_trains_allowed?(entity)
+          rescue StandardError
+            false
+          end
+          return nil unless allowed
+
+          discountable = begin
+            Array(@game.discountable_trains_for(entity))
+          rescue StandardError
+            []
+          end
+          return nil if discountable.empty?
+
+          exchange_boxes = []
+          seen = {}
+          discountable.each do |old_train, discount_train, variant, price|
+            price_i = price.to_i
+            next if price_i > buying_power
+
+            dedup_key = [old_train.name, variant.to_s, price_i]
+            next if seen[dedup_key]
+
+            seen[dedup_key] = true
+            click_handler = lambda do
+              process_action(
+                Engine::Action::BuyTrain.new(
+                  entity,
+                  train: discount_train,
+                  price: price_i,
+                  variant: variant,
+                  exchange: old_train
+                )
+              )
+            end
+
+            card = render_railcard(
+              "#{old_train.name}→#{variant}",
+              %w[game-card action-buy clickable card-train],
+              click_handler,
+              nil,
+              nil,
+              "cmd_exchange_#{old_train.id}_#{discount_train.id}_#{variant.to_s.tr('/', '_')}",
+              nil,
+              entity: discount_train
+            )
+
+            exchange_boxes << h(
+              :div,
+              { style: { display: 'inline-flex', alignItems: 'center', gap: '0.35rem', margin: '0 0.15rem' } },
+              [
+                card,
+                h(:span, { style: { fontFamily: FONT_MONEY, color: COLOR_MONEY, fontWeight: 'bold', fontSize: '0.85rem', whiteSpace: 'nowrap' } },
+                  price_i.zero? ? 'Free' : @game.format_currency(price_i)),
+              ]
+            )
+          end
+
+          return nil if exchange_boxes.empty?
+
+          render_action_row('Exchange Train:', exchange_boxes)
+        end
+
+        def render_sellable_trains_row(step, entity)
+          return nil unless step.respond_to?(:sellable_trains)
+
+          corp_trains = begin
+            Array(step.sellable_trains(entity))
+          rescue StandardError
+            []
+          end
+          return nil if corp_trains.empty?
+
+          sell_boxes = corp_trains.map do |train|
+            price = begin
+              if step.respond_to?(:train_sale_price)
+                step.train_sale_price(train) || train.salvage || 0
+              else
+                train.salvage || 0
+              end
+            rescue StandardError
+              0
+            end.to_i
+
+            click_handler = lambda do
+              process_action(Engine::Action::SellTrain.new(entity, train: train, price: price))
+            end
+
+            card = render_railcard(
+              train.name,
+              %w[game-card action-sell clickable card-train],
+              click_handler,
+              nil,
+              nil,
+              "cmd_sell_train_#{train.id}",
+              nil,
+              entity: train
+            )
+
+            h(
+              :div,
+              { style: { display: 'inline-flex', alignItems: 'center', gap: '0.35rem', margin: '0 0.15rem' } },
+              [
+                card,
+                h(:span, { style: { fontFamily: FONT_MONEY, color: COLOR_MONEY, fontWeight: 'bold', fontSize: '0.85rem', whiteSpace: 'nowrap' } },
+                  @game.format_currency(price)),
+              ]
+            )
+          end
+
+          return nil if sell_boxes.empty?
+
+          render_action_row('Sell Train:', sell_boxes)
         end
 
         def render_issue_shares(step, entity)
           entity ||= current_entity
           return nil unless entity && step
 
-          player = active_player
-          player_actions = player ? actions_for(player).compact.map(&:to_s) : []
-          global_actions = step.respond_to?(:current_actions) ? (step.current_actions || []).map(&:to_s) : []
-          entity_actions = actions_for(entity).compact.map(&:to_s)
+          entity_actions = actions_for(entity).compact.map(&:to_s).uniq
+          issue_step = resolve_issue_step_for(entity, step)
+          redeem_step = resolve_redeem_step_for(entity, step)
 
-          available_actions = (entity_actions + player_actions + global_actions).uniq
-
-          round_steps = @game.round.respond_to?(:steps) ? (@game.round.steps || []) : []
-          issue_step = round_steps.find do |s|
-            s.respond_to?(:issuable_shares) || s.respond_to?(:issuable_bundles)
-          end || step
-
-          redeem_step = round_steps.find do |s|
-            s.respond_to?(:redeemable_shares) || s.respond_to?(:redeemable_bundles)
-          end || step
-
-          issuable_bundles = begin
-            bundles = []
-            if issue_step.respond_to?(:issuable_shares)
-              bundles = begin
-                issue_step.issuable_shares(entity) || []
-              rescue ArgumentError
-                issue_step.issuable_shares || []
-              end
-            elsif issue_step.respond_to?(:issuable_bundles)
-              bundles = begin
-                issue_step.issuable_bundles(entity) || []
-              rescue ArgumentError
-                issue_step.issuable_bundles || []
-              end
-            end
-            bundles = @game.issuable_shares(entity) || [] if bundles.empty? && @game.respond_to?(:issuable_shares)
-
-            bundles.compact.map do |raw|
-              if defined?(Engine::ShareBundle) && raw.is_a?(Engine::ShareBundle)
-                raw
-              elsif raw.respond_to?(:to_bundle)
-                raw.to_bundle
-              else
-                Engine::ShareBundle.new(Array(raw))
-              end
-            end.uniq do |b|
-              [b.respond_to?(:percent) ? b.percent : b.shares.size, b.respond_to?(:price) ? b.price : 0]
-            end
-          rescue StandardError
-            []
-          end || []
+          issuable_bundles = issue_step ? fetch_issue_bundles_for(issue_step, entity) : []
 
           rows = []
 
-          can_issue = (
-            available_actions &
-            %w[
-            issue
-            issue_shares
-            reissue_shares
-            reissue
-            corporate_sell_shares
-            sell_shares
-            ]
-          ).any?
+          can_issue = (entity_actions & ISSUE_SHARE_ACTIONS).any? && !issue_step.nil?
 
           if issuable_bundles.any? && can_issue
+            is_emergency_issue =
+              begin
+                (issue_step.respond_to?(:must_buy_train?) && issue_step.must_buy_train?(entity)) ||
+                  (step.respond_to?(:must_buy_train?) && step.must_buy_train?(entity)) ||
+                  (issue_step.respond_to?(:buyable_trains) && entity.respond_to?(:trains) && entity.trains.empty?)
+              rescue StandardError
+                false
+              end
+
             issue_buttons = issuable_bundles.map do |bundle|
               shares = bundle.shares.flatten.compact
               num =
@@ -2812,22 +3491,35 @@ module View
                 if bundle.respond_to?(:price)
                   bundle.price
                 elsif bundle.respond_to?(:share_price) && bundle.share_price
-                  bundle.share_price.price * num
+                  sp = bundle.share_price
+                  (sp.respond_to?(:price) ? sp.price : sp).to_i * num
                 elsif entity.respond_to?(:share_price) && entity.share_price
                   entity.share_price.price * num
                 else
                   0
                 end
 
-              share_price =
-                if bundle.respond_to?(:share_price) && bundle.share_price
-                  bundle.share_price
-                elsif entity.respond_to?(:share_price)
-                  entity.share_price
-                end
-
+              bundle_share_price = bundle.respond_to?(:share_price) ? bundle.share_price : nil
               percent = (bundle.percent if bundle.respond_to?(:percent))
               pct_str = percent ? "#{percent}%" : "#{num}S"
+              corp_prefix =
+                if issue_step.respond_to?(:issue_corp_name)
+                  begin
+                    name = issue_step.issue_corp_name(bundle)
+                    name && !name.to_s.empty? ? "#{name} " : ''
+                  rescue StandardError
+                    ''
+                  end
+                else
+                  ''
+                end
+
+              card_label =
+                if is_emergency_issue
+                  "#{corp_prefix}#{num} #{num == 1 ? 'share' : 'shares'}"
+                else
+                  "#{corp_prefix}#{pct_str}"
+                end
               price_str = @game.format_currency(price)
 
               click_handler = lambda do
@@ -2838,38 +3530,33 @@ module View
                     @game.current_entity || current_entity
                   end
 
-                all_actions = (
-                  actions_for(acting_entity) +
-                  actions_for(entity) +
-                  (step.respond_to?(:current_actions) ? (step.current_actions || []) : [])
-                ).compact.map(&:to_s).uniq
+                all_actions = actions_for(acting_entity).compact.map(&:to_s).uniq
+                action_kwargs = {
+                  shares: shares,
+                  share_price: bundle_share_price,
+                  percent: percent,
+                }.compact
 
                 action =
                   if all_actions.include?('reissue_shares') && defined?(Engine::Action::ReissueShares)
-                    Engine::Action::ReissueShares.new(acting_entity, shares: shares, bundle: bundle)
+                    Engine::Action::ReissueShares.new(acting_entity, **action_kwargs)
                   elsif all_actions.include?('reissue') && defined?(Engine::Action::Reissue)
-                    Engine::Action::Reissue.new(acting_entity, shares: shares, bundle: bundle)
+                    Engine::Action::Reissue.new(acting_entity, **action_kwargs)
                   elsif all_actions.include?('issue_shares') && defined?(Engine::Action::IssueShares)
-                    Engine::Action::IssueShares.new(acting_entity, shares: shares, bundle: bundle)
+                    Engine::Action::IssueShares.new(acting_entity, **action_kwargs)
                   elsif all_actions.include?('issue') && defined?(Engine::Action::Issue)
-                    Engine::Action::Issue.new(acting_entity, shares: shares, bundle: bundle)
+                    Engine::Action::Issue.new(acting_entity, **action_kwargs)
                   elsif all_actions.include?('corporate_sell_shares') && defined?(Engine::Action::CorporateSellShares)
-                    Engine::Action::CorporateSellShares.new(acting_entity, shares: shares, bundle: bundle)
+                    Engine::Action::CorporateSellShares.new(acting_entity, **action_kwargs)
                   else
-                    Engine::Action::SellShares.new(
-                      acting_entity,
-                      bundle: bundle,
-                      shares: shares,
-                      share_price: share_price,
-                      percent: percent
-                    )
+                    Engine::Action::SellShares.new(acting_entity, **action_kwargs)
                   end
 
                 process_action(action)
               end
 
               card = render_railcard(
-                pct_str,
+                card_label,
                 %w[game-card action-sell clickable],
                 click_handler
               )
@@ -2903,32 +3590,108 @@ module View
               )
             end
 
-            corp_tag = @game.round.stock? ? " (#{entity.name})" : ''
-            rows << render_action_row("Issue#{corp_tag}:", issue_buttons)
+            base_issue_label =
+              if issue_step.respond_to?(:issue_text)
+                begin
+                  issue_step.issue_text(entity).to_s.sub(/:\s*\z/, '')
+                rescue StandardError
+                  is_emergency_issue ? 'Emergency Issue' : 'Issue'
+                end
+              elsif is_emergency_issue
+                'Emergency Issue'
+              else
+                'Issue'
+              end
 
+            corp_tag = @game.round.respond_to?(:stock?) && @game.round.stock? ? " (#{entity.name})" : ''
+            rows << render_action_row("#{base_issue_label}#{corp_tag}:", issue_buttons)
+
+            if is_emergency_issue
+              cheapest_train_price =
+                begin
+                  if issue_step.respond_to?(:cheapest_train_price)
+                    issue_step.cheapest_train_price(entity)
+                  elsif @game.respond_to?(:depot) && @game.depot.respond_to?(:min_depot_price)
+                    @game.depot.min_depot_price
+                  end
+                rescue StandardError
+                  @game.respond_to?(:depot) && @game.depot.respond_to?(:min_depot_price) ? @game.depot.min_depot_price : nil
+                end
+
+              corp_cash = entity.respond_to?(:cash) ? entity.cash.to_i : 0
+              shortfall = cheapest_train_price.to_i > corp_cash ? (cheapest_train_price.to_i - corp_cash) : 0
+
+              must_issue_first =
+                begin
+                  (issue_step.respond_to?(:must_issue_before_ebuy?) && issue_step.must_issue_before_ebuy?(entity)) ||
+                    (step.respond_to?(:must_issue_before_ebuy?) && step.must_issue_before_ebuy?(entity))
+                rescue StandardError
+                  false
+                end
+
+              issue_verb =
+                if issue_step.respond_to?(:issue_verb)
+                  begin
+                    issue_step.issue_verb(entity)
+                  rescue StandardError
+                    'issue'
+                  end
+                else
+                  'issue'
+                end
+
+              hint_parts = []
+              hint_parts << "Need #{@game.format_currency(shortfall)} more for cheapest train" if shortfall.positive?
+              hint_parts << "must #{issue_verb} shares before president may contribute" if must_issue_first
+
+              if hint_parts.any?
+                hint_text =
+                  if hint_parts.size == 2
+                    "#{hint_parts[0]} (#{hint_parts[1]})."
+                  else
+                    "#{hint_parts[0].sub(/\A./, &:upcase)}."
+                  end
+
+                rows << h(
+                  :div,
+                  {
+                    style: {
+                      fontSize: '0.8rem',
+                      color: '#b45309',
+                      fontWeight: '600',
+                      paddingLeft: '0.1rem',
+                    },
+                  },
+                  hint_text
+                )
+              end
+            end
           end
 
           redeemable_bundles = begin
             bundles = []
-            if redeem_step.respond_to?(:redeemable_shares)
-              bundles = begin
-                redeem_step.redeemable_shares(entity) || []
-              rescue ArgumentError
-                redeem_step.redeemable_shares || []
+            if redeem_step
+              if redeem_step.respond_to?(:redeemable_shares)
+                bundles = begin
+                  redeem_step.redeemable_shares(entity) || []
+                rescue ArgumentError
+                  redeem_step.redeemable_shares || []
+                end
+              elsif redeem_step.respond_to?(:redeemable_bundles)
+                bundles = begin
+                  redeem_step.redeemable_bundles(entity) || []
+                rescue ArgumentError
+                  redeem_step.redeemable_bundles || []
+                end
+              elsif @game.respond_to?(:redeemable_shares)
+                bundles = @game.redeemable_shares(entity) || []
               end
-            elsif redeem_step.respond_to?(:redeemable_bundles)
-              bundles = begin
-                redeem_step.redeemable_bundles(entity) || []
-              rescue ArgumentError
-                redeem_step.redeemable_bundles || []
-              end
-            end
-            bundles = @game.redeemable_shares(entity) || [] if bundles.empty? && @game.respond_to?(:redeemable_shares)
-            if bundles.empty? && redeem_step.respond_to?(:buyable_shares)
-              bundles = begin
-                redeem_step.buyable_shares(entity) || []
-              rescue ArgumentError
-                redeem_step.buyable_shares || []
+              if bundles.empty? && redeem_step.respond_to?(:buyable_shares)
+                bundles = begin
+                  redeem_step.buyable_shares(entity) || []
+                rescue ArgumentError
+                  redeem_step.buyable_shares || []
+                end
               end
             end
 
@@ -2948,7 +3711,7 @@ module View
             []
           end || []
 
-          can_redeem = (available_actions & %w[redeem redeem_shares corporate_buy_shares buy_shares]).any?
+          can_redeem = (entity_actions & REDEEM_SHARE_ACTIONS).any? && !redeem_step.nil?
           if redeemable_bundles.any? && can_redeem
             redeem_buttons = redeemable_bundles.map do |bundle|
               num = if bundle.respond_to?(:num_shares)
@@ -2967,11 +3730,7 @@ module View
                         0
                       end
 
-              share_price = if bundle.respond_to?(:share_price) && bundle.share_price
-                              bundle.share_price
-                            elsif entity.respond_to?(:share_price)
-                              entity.share_price
-                            end
+              bundle_share_price = bundle.respond_to?(:share_price) ? bundle.share_price : nil
 
               percent = (bundle.percent if bundle.respond_to?(:percent))
 
@@ -2985,13 +3744,12 @@ module View
 
               click_handler = lambda do
                 acting_entity = entity.respond_to?(:corporation?) && entity.corporation? ? entity : (@game.current_entity || current_entity)
-                all_actions = (actions_for(acting_entity) + actions_for(entity) + (step.respond_to?(:current_actions) ? (step.current_actions || []) : [])).compact.map(&:to_s).uniq
+                all_actions = actions_for(acting_entity).compact.map(&:to_s).uniq
 
                 shares = bundle.shares.flatten.compact
                 action_kwargs = {
-                  bundle: bundle,
                   shares: shares,
-                  share_price: share_price,
+                  share_price: bundle_share_price,
                   percent: percent,
                 }.compact
 
@@ -3020,7 +3778,7 @@ module View
 
             corp_tag = @game.round.stock? ? " (#{entity.name})" : ''
             rows << render_action_row("Redeem#{corp_tag}:", redeem_buttons)
-          elsif (available_actions & %w[redeem redeem_shares]).any?
+          elsif (entity_actions & %w[redeem redeem_shares]).any?
             rows << render_action_row('Redeem:', [
               h(:span, { style: { color: '#888', fontStyle: 'italic', fontSize: '0.85rem' } }, 'No redeemable shares available'),
             ])
@@ -4093,6 +4851,10 @@ module View
 
           if emergency_train_sale_context?(step, acting_entity)
             emerg_rows = []
+            if raw_step_entity
+              issue_row = render_issue_shares(step, raw_step_entity)
+              emerg_rows << issue_row if issue_row
+            end
             sell_row = render_player_sell_shares(step, acting_entity)
             emerg_rows << sell_row if sell_row
             if raw_step_entity && actions_for(raw_step_entity).include?('buy_train')
@@ -4200,21 +4962,37 @@ module View
                 stock_components << issue_node if issue_node
               end
 
-              if (%w[take_loan payoff_loan] & actions).any?
+              if (%w[take_loan payoff_loan payoff_debt] & actions).any?
                 loan_row = render_loan_actions(step, acting_entity, actions)
                 stock_components << loan_row if loan_row
+              end
+
+              if (%w[payoff_player_debt payoff_player_debt_partial] & actions).any?
+                debt_row = render_player_debt_actions(step, acting_entity, actions)
+                stock_components << debt_row if debt_row
+              end
+
+              if actions.include?('split')
+                split_row = render_split_actions(step, acting_entity, actions)
+                stock_components << split_row if split_row
+              end
+
+              if actions.include?('offer') || actions.include?('respond')
+                offer_row = render_offer_and_respond_step(step, acting_entity, actions)
+                stock_components << offer_row if offer_row
               end
 
               reminder = render_stock_possibility_reminder(actions)
               stock_components.unshift(reminder) if reminder
 
               handled_stock_actions = %w[
-                buy_shares sell_shares par bid pass undo redo
-                buy_company buy_companies merge convert choose assign special_buy
-                short short_shares
+                buy_shares sell_shares par bid move_bid blind_bid pass undo redo
+                buy_company buy_companies sell_company merge convert choose choose_ability assign special_buy
+                short short_shares split
                 issue issue_shares reissue reissue_shares corporate_sell_shares
                 redeem redeem_shares corporate_buy_shares
-                take_loan payoff_loan
+                take_loan payoff_loan payoff_debt payoff_player_debt payoff_player_debt_partial
+                offer respond
               ]
               unhandled_stock = unhandled_actions(actions, handled_stock_actions)
               if unhandled_stock.any?
@@ -4396,8 +5174,11 @@ module View
                                   (step.respond_to?(:can_buy_company?) && @game.companies.any? { |c| step.can_buy_company?(op_entity, c) })
 
               components << render_buyable_companies(step, op_entity) if can_buy_companies
-              components << render_buyable_trains(step, raw_step_entity || op_entity) if actions.include?('buy_train')
+              components << render_buyable_trains(step, raw_step_entity || op_entity) if actions.include?('buy_train') || actions.include?('sell_train')
               components << render_discard_trains(step, op_entity) if actions.include?('discard_train')
+              components << render_loan_actions(step, op_entity, actions) if !loans_rendered && (actions.include?('payoff_debt') || (op_entity.respond_to?(:player) && op_entity.player && actions_for(op_entity.player).include?('payoff_debt')))
+              components << render_player_debt_actions(step, op_entity, actions) if (%w[payoff_player_debt payoff_player_debt_partial] & actions).any?
+              components << render_map_removal_hint(actions) if (%w[remove_token remove_hex_token remove_border] & actions).any?
 
               if actions.include?('acquire_company')
                 acq_comp_node = render_acquire_company_step(step, op_entity, actions)
@@ -4408,15 +5189,17 @@ module View
 
               handled_operating_actions = %w[
                 pass undo redo destination_connection select_multiple_companies
-                choose assign special_buy convert switch_trains reassign_trains double_head_trains combined_trains
-                lay_tile place_token hex_token buy_token run_routes dividend payout withhold half split
+                choose choose_ability assign special_buy convert switch_trains reassign_trains double_head_trains combined_trains
+                lay_tile place_token hex_token buy_token remove_token remove_hex_token remove_border
+                run_routes dividend payout withhold half split
                 issue issue_shares reissue reissue_shares redeem redeem_shares
                 buy_shares sell_shares corporate_buy_shares corporate_sell_shares
                 buy_train sell_train discard_train swap_train borrow_train buy_power
                 scrap_train surrender_train surrender
-                take_loan payoff_loan
+                take_loan payoff_loan payoff_debt payoff_player_debt payoff_player_debt_partial
                 merge view_merge_options buy_corporation bankrupt
-                buy_company buy_companies acquire_company corporate_sell_company corporate_buy_company
+                buy_company buy_companies sell_company acquire_company corporate_sell_company corporate_buy_company
+                purchase_train manual_close_company
               ]
               unhandled_operating = unhandled_actions(actions, handled_operating_actions)
               if unhandled_operating.any?
@@ -4474,12 +5257,15 @@ module View
             other_components << render_acquire_company_step(step, acting_entity, actions) if actions.include?('acquire_company')
             other_components << render_discard_trains(step, acting_entity) if actions.include?('discard_train')
             other_components << render_merger_step(step, acting_entity, actions) if (%w[merge convert] & actions).any?
+            other_components << render_blind_bid_step(step, acting_entity) if actions.include?('blind_bid')
+            other_components << render_offer_and_respond_step(step, acting_entity, actions) if actions.include?('offer') || actions.include?('respond')
+            other_components << render_player_debt_actions(step, acting_entity, actions) if (%w[payoff_player_debt payoff_player_debt_partial] & actions).any?
             is_draft_round =
               step&.class&.name.to_s =~ /Draft/i ||
               @game.round.class.name.to_s =~ /Draft/i ||
               (step.respond_to?(:draft?) && step.draft?)
 
-            if !is_draft_round && (%w[bid buy_company buy_companies] & actions).any? && (%w[bid buy_company buy_companies] & actions).any?
+            if !is_draft_round && (%w[bid move_bid buy_company buy_companies] & actions).any?
               other_components << render_draft_and_auction_step(
                 step,
                 acting_entity,
@@ -4491,8 +5277,9 @@ module View
 
             if other_components.any?
               h(:div, { style: { display: 'flex', flexDirection: 'column', gap: '0.15rem', width: '100%', alignItems: 'flex-start' } }, other_components)
-            elsif @game.round.unordered?
-              defined?(View::Game::Round::Unordered) ? h(View::Game::Round::Unordered, game: @game, user: nil) : h(:div)
+            elsif @game.round.respond_to?(:unordered?) && @game.round.unordered?
+              is_hotseat = @game_data && (@game_data[:mode] == :hotseat || @game_data['mode'] == 'hotseat')
+              defined?(View::Game::Round::Unordered) ? h(View::Game::Round::Unordered, game: @game, user: @user, hotseat: is_hotseat) : h(:div)
             else
               render_generic_fallback(step, acting_entity, actions) || h(:div)
             end
@@ -4970,21 +5757,70 @@ module View
               zone_2_content << render_action_row('Revenue:', spinner_items)
             end
           elsif phase == :dividend
-            raw_options = if step.respond_to?(:dividend_options)
-                            step.dividend_options(entity)
-                          elsif step.respond_to?(:dividend_types)
-                            step.dividend_types
-                          else
-                            []
-                          end
-            options = (raw_options.is_a?(Hash) ? raw_options.keys : Array(raw_options)).map(&:to_s)
-            half_kind = options.include?('split') ? 'split' : 'half'
+            div_types = step.respond_to?(:dividend_types) ? Array(step.dividend_types) : []
+            if div_types.include?(:variable) && step.respond_to?(:variable_max)
+              mult = step.respond_to?(:variable_share_multiplier) ? step.variable_share_multiplier(entity) : 1
+              mult = 1 if mult.to_i <= 0
+              max_input = (step.variable_max(entity) / mult).to_i
+              input_step = step.respond_to?(:variable_input_step) ? step.variable_input_step : 1
+              var_key = "cmd_var_div_#{entity.id}"
+              cur_val = Lib::Storage[var_key].nil? ? max_input : [[Lib::Storage[var_key].to_i, 0].max, max_input].min
 
-            zone_2_content << h(:div, { style: { display: 'flex', flexDirection: 'row', justifyContent: 'center', gap: '0.5rem', width: '100%', maxWidth: '520px', margin: '0 auto' } }, [
-              (h(:button, { style: { flex: '1', padding: '0.45rem 0.6rem', fontSize: '1.1rem', fontWeight: 'bold', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }, on: { click: -> { process_action(Engine::Action::Dividend.new(entity, kind: 'payout', extra_revenue: current_revenue - base_revenue)) } } }, 'Pay Out Full') if actions.include?('payout') || options.include?('payout') || actions.include?('dividend')),
-              (h(:button, { style: { flex: '1', padding: '0.45rem 0.6rem', fontSize: '1.1rem', fontWeight: 'bold', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }, on: { click: -> { process_action(Engine::Action::Dividend.new(entity, kind: 'withhold', extra_revenue: current_revenue - base_revenue)) } } }, 'Hold Revenue') if actions.include?('withhold') || options.include?('withhold') || actions.include?('dividend')),
-              (h(:button, { style: { flex: '1', padding: '0.45rem 0.6rem', fontSize: '1.1rem', fontWeight: 'bold', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }, on: { click: -> { process_action(Engine::Action::Dividend.new(entity, kind: half_kind, extra_revenue: current_revenue - base_revenue)) } } }, 'Split / Half') if actions.include?('half') || actions.include?('split') || options.include?('half') || options.include?('split')),
-            ].compact)
+              submit_var = lambda do
+                v = Lib::Storage[var_key].nil? ? max_input : [[Lib::Storage[var_key].to_i, 0].max, max_input].min
+                Lib::Storage[var_key] = nil
+                process_action(Engine::Action::Dividend.new(entity, kind: 'variable', amount: v * mult))
+              end
+
+              var_items = [
+                h(:input, {
+                    attrs: { type: 'number', min: 0, max: max_input, step: input_step, value: cur_val.to_s },
+                    style: { width: '5rem', height: '1.85rem', fontFamily: FONT_MONEY, textAlign: 'right', padding: '0 6px', border: '1px solid #cbd5e1', borderRadius: '4px' },
+                    on: {
+                      input: ->(e) { Lib::Storage[var_key] = [[`#{e}.target.value`.to_i, 0].max, max_input].min },
+                      keydown: ->(e) { submit_var.call if `#{e}.key` == 'Enter' },
+                    },
+                  }),
+                h(:button, {
+                    style: { padding: '0.35rem 0.75rem', fontSize: '0.9rem', fontWeight: 'bold', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' },
+                    on: { click: submit_var },
+                  }, 'Pay Dividend'),
+              ]
+              help_txt = step.respond_to?(:help_str) ? (begin; step.help_str(max_input); rescue StandardError; nil; end) : nil
+              zone_2_content << h(:div, { style: { fontSize: '0.82rem', color: '#475569' } }, help_txt) if help_txt
+              zone_2_content << render_action_row('Dividend:', var_items)
+            else
+              raw_options = if step.respond_to?(:dividend_options)
+                              step.dividend_options(entity)
+                            elsif step.respond_to?(:dividend_types)
+                              step.dividend_types
+                            else
+                              []
+                            end
+              options = (raw_options.is_a?(Hash) ? raw_options.keys : Array(raw_options)).map(&:to_s)
+              half_kind = options.include?('split') ? 'split' : 'half'
+
+              div_buttons = [
+                (h(:button, { style: { flex: '1', padding: '0.45rem 0.6rem', fontSize: '1.1rem', fontWeight: 'bold', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }, on: { click: -> { process_action(Engine::Action::Dividend.new(entity, kind: 'payout')) } } }, 'Pay Out Full') if actions.include?('payout') || options.include?('payout') || (options.empty? && actions.include?('dividend'))),
+                (h(:button, { style: { flex: '1', padding: '0.45rem 0.6rem', fontSize: '1.1rem', fontWeight: 'bold', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }, on: { click: -> { process_action(Engine::Action::Dividend.new(entity, kind: 'withhold')) } } }, 'Hold Revenue') if actions.include?('withhold') || options.include?('withhold') || (options.empty? && actions.include?('dividend'))),
+                (h(:button, { style: { flex: '1', padding: '0.45rem 0.6rem', fontSize: '1.1rem', fontWeight: 'bold', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }, on: { click: -> { process_action(Engine::Action::Dividend.new(entity, kind: half_kind)) } } }, 'Split / Half') if actions.include?('half') || actions.include?('split') || options.include?('half') || options.include?('split')),
+              ].compact
+
+              # Support any additional engine-provided dividend kinds beyond payout/withhold/half/split
+              (options - %w[payout withhold half split]).each do |custom_kind|
+                custom_label = if step.respond_to?(:dividend_name)
+                                 begin; step.dividend_name(custom_kind.to_sym); rescue StandardError; custom_kind.capitalize; end
+                               else
+                                 custom_kind.tr('_', ' ').capitalize
+                               end
+                div_buttons << h(:button, {
+                                   style: { flex: '1', padding: '0.45rem 0.6rem', fontSize: '1.0rem', fontWeight: 'bold', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' },
+                                   on: { click: -> { process_action(Engine::Action::Dividend.new(entity, kind: custom_kind)) } },
+                                 }, custom_label.to_s)
+              end
+
+              zone_2_content << h(:div, { style: { display: 'flex', flexDirection: 'row', justifyContent: 'center', gap: '0.5rem', width: '100%', maxWidth: '520px', margin: '0 auto', flexWrap: 'wrap' } }, div_buttons)
+            end
           end
 
           unless game_finished
@@ -5085,16 +5921,17 @@ module View
               ))
             }
           elsif phase == :dividend
-            dividend_options = step.respond_to?(:dividend_options) ? step.dividend_options(entity).map(&:to_s) : []
-            if actions.include?('payout') || dividend_options.include?('payout') || actions.include?('dividend')
+            raw_div_opts = step.respond_to?(:dividend_options) ? step.dividend_options(entity) : []
+            dividend_options = (raw_div_opts.is_a?(Hash) ? raw_div_opts.keys : Array(raw_div_opts)).map(&:to_s)
+            is_variable_div = step.respond_to?(:dividend_types) && Array(step.dividend_types).include?(:variable)
+            if !is_variable_div && (actions.include?('payout') || dividend_options.include?('payout') || (dividend_options.empty? && actions.include?('dividend')))
               advance_disabled = false
 
               advance_text = 'Pay Out Full'
               advance_action = lambda {
                 process_action(Engine::Action::Dividend.new(
                   entity,
-                  kind: 'payout',
-                  extra_revenue: current_revenue - base_revenue
+                  kind: 'payout'
                 ))
               }
             end
