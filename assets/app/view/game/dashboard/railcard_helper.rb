@@ -1038,201 +1038,290 @@ module View
           -1
         end
 
-        def train_rust_slugs(train_or_name)
-          return [] unless train_or_name && @game
+        def train_dom_slug(raw)
+          raw.to_s.tr('()', '').strip.downcase.tr('+/ ', 'p__').gsub(/[^a-z0-9_]/, '')
+        end
 
-          trigger_train = resolve_train_entity(train_or_name) || train_or_name
-          trigger_name = (trigger_train.respond_to?(:name) ? trigger_train.name : trigger_train.to_s).tr('()', '').strip
-          trigger_sym = (trigger_train.respond_to?(:sym) ? trigger_train.sym : trigger_name).to_s
-          trigger_phase_idx = phase_index(trigger_train)
+        def train_entity_for_variant(train, variant_name, price = nil)
+          return train unless train
+          return train if variant_name.nil? || variant_name.to_s == train.name.to_s
 
-          candidates = all_game_train_definitions
-
-          rusted = candidates.select do |cand|
-            next false if cand == trigger_train
-
-            cand_name = (if cand.is_a?(Hash)
-                           cand[:name]
-                         else
-                           (cand.respond_to?(:name) ? cand.name : cand.to_s)
-                         end).tr('()', '').strip
-            cand_sym = (if cand.is_a?(Hash)
-                          cand[:sym] || cand[:name]
-                        else
-                          (cand.respond_to?(:sym) ? cand.sym : cand_name)
-                        end).to_s
-
-            next false if cand_name == trigger_name || cand_sym == trigger_sym
-            next false if cand_name.end_with?('*')
-
-            cand_phase_idx = phase_index(cand)
-            next false if cand_phase_idx >= 0 && trigger_phase_idx >= 0 && cand_phase_idx >= trigger_phase_idx
-
-            raw_rusts =
-              if cand.is_a?(Hash)
-                Array(cand[:rusts_on] || cand['rusts_on']) +
-                  Array(cand[:obsolete_on] || cand['obsolete_on'])
-              else
-                rusts_on = cand.respond_to?(:rusts_on) ? cand.rusts_on : nil
-                obsolete_on = cand.respond_to?(:obsolete_on) ? cand.obsolete_on : nil
-
-                Array(rusts_on) + Array(obsolete_on)
-              end
-
-            rust_triggers = raw_rusts.map(&:to_s).reject(&:empty?)
-            next false if rust_triggers.empty?
-
-            # For rust/phase-out relationships, '+' is only a train-state
-            # suffix. Treat e.g. 4 and 4+ as the same rust trigger.
-            rust_key = ->(value) { value.to_s.tr('()', '').strip.delete('+') }
-
-            trigger_sym_key = rust_key.call(trigger_sym)
-            trigger_name_key = rust_key.call(trigger_name)
-
-            direct = rust_triggers.any? do |r|
-              r_key = rust_key.call(r)
-              r_key == trigger_sym_key || r_key == trigger_name_key
-            end
-            next true if direct
-
-            direct = rust_triggers.any? { |r| r == trigger_sym || r == trigger_name }
-            next true if direct
-
-            if trigger_phase_idx >= 0
-              rust_triggers.any? do |r|
-                r_idx = phase_index(r)
-                r_idx >= 0 && r_idx <= trigger_phase_idx
-              end
-            else
-              false
+          variant_train = train.dup
+          if variant_train.respond_to?(:variant=) &&
+             variant_train.respond_to?(:variants) &&
+             variant_train.variants&.key?(variant_name.to_s)
+            begin
+              variant_train.variant = variant_name.to_s
+              return variant_train
+            rescue StandardError
             end
           end
 
-          rusted.map do |t|
-            raw = (if t.is_a?(Hash)
-                     t[:name]
-                   else
-                     (t.respond_to?(:name) ? t.name : t.sym)
-                   end).to_s
-            raw.tr('()', '').strip.downcase.tr('+/ ', 'p__').gsub(/[^a-z0-9_]/, '')
-          end.reject(&:empty?).uniq
+          v_spec = nil
+          if train.respond_to?(:variants) && train.variants
+            v_spec = train.variants[variant_name.to_s] || train.variants[variant_name]
+          end
+          variant_train.instance_variable_set(:@name, variant_name.to_s)
+          variant_train.instance_variable_set(:@price, price) if price
+          if v_spec.is_a?(Hash)
+            variant_train.instance_variable_set(:@distance, v_spec[:distance]) if v_spec.key?(:distance)
+            variant_train.instance_variable_set(:@rusts_on, v_spec[:rusts_on]) if v_spec.key?(:rusts_on)
+            variant_train.instance_variable_set(:@obsolete_on, v_spec[:obsolete_on]) if v_spec.key?(:obsolete_on)
+            variant_train.instance_variable_set(:@discount, v_spec[:discount]) if v_spec.key?(:discount)
+          end
+          variant_train
+        rescue StandardError
+          train
+        end
+
+        def all_game_train_variants
+          return @all_game_train_variants if @all_game_train_variants && @cached_game_train_variants == @game
+
+          @cached_game_train_variants = @game
+          entries = []
+          seen = {}
+
+          add_entry = lambda do |name, sym, rusts_on, obsolete_on, train_obj = nil|
+            n_str = name.to_s.tr('()', '').strip
+            s_str = (sym || n_str).to_s.tr('()', '').strip
+            return if n_str.empty?
+
+            key = "#{s_str}::#{n_str}"
+            return if seen[key]
+
+            seen[key] = true
+            entries << {
+              name: n_str,
+              sym: s_str,
+              rusts_on: Array(rusts_on).compact.map(&:to_s).reject(&:empty?),
+              obsolete_on: Array(obsolete_on).compact.map(&:to_s).reject(&:empty?),
+              train: train_obj,
+            }
+          end
+
+          raw_trains = []
+          raw_trains.concat(@game.depot.trains) if @game.respond_to?(:depot) && @game.depot.respond_to?(:trains) && @game.depot.trains
+          if @game.respond_to?(:all_corporations) && @game.all_corporations
+            raw_trains.concat(@game.all_corporations.flat_map { |c| c.trains || [] })
+          elsif @game.respond_to?(:corporations) && @game.corporations
+            raw_trains.concat(@game.corporations.flat_map { |c| c.trains || [] })
+          end
+          raw_trains.concat(@game.minors.flat_map { |m| m.trains || [] }) if @game.respond_to?(:minors) && @game.minors
+
+          raw_trains.compact.each do |t|
+            base_sym = t.respond_to?(:sym) && t.sym ? t.sym.to_s : t.name.to_s
+            add_entry.call(
+              t.name,
+              base_sym,
+              (t.respond_to?(:rusts_on) ? t.rusts_on : nil),
+              (t.respond_to?(:obsolete_on) ? t.obsolete_on : nil),
+              t
+            )
+
+            next unless t.respond_to?(:variants) && t.variants.is_a?(Hash) && t.variants.size > 1
+
+            t.variants.each do |v_key, v_data|
+              v_name = if v_data.is_a?(Hash)
+                         (v_data[:name] || v_data['name'] || v_key).to_s
+                       else
+                         v_key.to_s
+                       end
+              v_train = train_entity_for_variant(t, v_name)
+              add_entry.call(
+                v_name,
+                base_sym,
+                (v_train.respond_to?(:rusts_on) ? v_train.rusts_on : nil),
+                (v_train.respond_to?(:obsolete_on) ? v_train.obsolete_on : nil),
+                v_train
+              )
+            end
+          end
+
+          if @game.class.const_defined?(:TRAINS) && @game.class::TRAINS.is_a?(Array)
+            @game.class::TRAINS.each do |td|
+              next unless td.is_a?(Hash)
+
+              base_name = (td[:name] || td['name']).to_s
+              base_sym = (td[:sym] || td['sym'] || base_name).to_s
+              base_rusts = td[:rusts_on] || td['rusts_on']
+              base_obs = td[:obsolete_on] || td['obsolete_on']
+              add_entry.call(base_name, base_sym, base_rusts, base_obs, nil)
+
+              variants = td[:variants] || td['variants']
+              next unless variants.is_a?(Array)
+
+              variants.each do |vd|
+                next unless vd.is_a?(Hash)
+
+                v_name = (vd[:name] || vd['name']).to_s
+                v_rusts = vd.key?(:rusts_on) ? vd[:rusts_on] : (vd.key?('rusts_on') ? vd['rusts_on'] : base_rusts)
+                v_obs = vd.key?(:obsolete_on) ? vd[:obsolete_on] : (vd.key?('obsolete_on') ? vd['obsolete_on'] : base_obs)
+                add_entry.call(v_name, base_sym, v_rusts, v_obs, nil)
+              end
+            end
+          end
+
+          @all_game_train_variants = entries
+        end
+
+        def train_non_sym_triggers
+          return @train_non_sym_triggers if @train_non_sym_triggers && @cached_non_sym_triggers_game == @game
+
+          @cached_non_sym_triggers_game = @game
+          entries = all_game_train_variants
+          non_sym_names = {}
+          entries.each do |e|
+            non_sym_names[e[:name]] = true if e[:name] != e[:sym]
+          end
+
+          triggers = {}
+          entries.each do |e|
+            (e[:rusts_on] + e[:obsolete_on]).each do |r|
+              triggers[r] = true if non_sym_names[r]
+            end
+          end
+          @train_non_sym_triggers = triggers
+        end
+
+        def resolve_train_variant_entry(train_or_name)
+          return nil unless train_or_name && @game
+
+          if train_or_name.is_a?(Hash) && train_or_name.key?(:sym) && train_or_name.key?(:rusts_on)
+            return train_or_name
+          end
+
+          entries = all_game_train_variants
+          if train_or_name.respond_to?(:name) && train_or_name.respond_to?(:sym)
+            t_name = train_or_name.name.to_s.tr('()', '').strip
+            t_sym = train_or_name.sym.to_s.tr('()', '').strip
+            matched = entries.find { |e| e[:name] == t_name && e[:sym] == t_sym } ||
+                      entries.find { |e| e[:name] == t_name }
+            return matched if matched
+
+            return {
+              name: t_name,
+              sym: t_sym,
+              rusts_on: Array(train_or_name.respond_to?(:rusts_on) ? train_or_name.rusts_on : nil).compact.map(&:to_s).reject(&:empty?),
+              obsolete_on: Array(train_or_name.respond_to?(:obsolete_on) ? train_or_name.obsolete_on : nil).compact.map(&:to_s).reject(&:empty?),
+              train: train_or_name,
+            }
+          end
+
+          raw = train_or_name.to_s.tr('()', '').strip
+          entries.find { |e| e[:name] == raw } ||
+            entries.find { |e| e[:sym] == raw } ||
+            entries.find { |e| e[:name].casecmp?(raw) || e[:sym].casecmp?(raw) }
+        end
+
+        # Exact engine-driven rust/obsolete matching:
+        # 1. Exact train/variant name match (handles 1837 4->2, 3G->1G, 5+2->3+1, 18CZ 4+4f->2+2b, 2038, 1833NE).
+        # 2. Parent sym match for multi-variant trains (1846 7/8 -> sym 6, 1862 3F -> sym C, 1822 E -> sym 7),
+        #    except when the variant name itself is an explicit variant-keyed trigger (e.g. 18CZ 4+4f != 4f).
+        def train_triggers_relation?(victim_triggers, trigger_entry)
+          return false if victim_triggers.nil? || victim_triggers.empty? || trigger_entry.nil?
+
+          t_name = trigger_entry[:name].to_s
+          t_sym = trigger_entry[:sym].to_s
+          return true if victim_triggers.include?(t_name)
+
+          if t_name != t_sym && victim_triggers.include?(t_sym)
+            return !train_non_sym_triggers[t_name]
+          end
+
+          false
+        end
+
+        def train_rusts_entries(train_or_name)
+          trigger = resolve_train_variant_entry(train_or_name)
+          return [] unless trigger
+
+          all_game_train_variants.select do |cand|
+            next false if cand[:name] == trigger[:name] && cand[:sym] == trigger[:sym]
+
+            train_triggers_relation?(cand[:rusts_on], trigger)
+          end
+        end
+
+        def train_obsoletes_entries(train_or_name)
+          trigger = resolve_train_variant_entry(train_or_name)
+          return [] unless trigger
+
+          all_game_train_variants.select do |cand|
+            next false if cand[:name] == trigger[:name] && cand[:sym] == trigger[:sym]
+
+            train_triggers_relation?(cand[:obsolete_on], trigger)
+          end
+        end
+
+        def train_rusted_by_entries(train_or_name)
+          victim = resolve_train_variant_entry(train_or_name)
+          return [] unless victim && !victim[:rusts_on].empty?
+
+          all_game_train_variants.select do |trig|
+            next false if trig[:name] == victim[:name] && trig[:sym] == victim[:sym]
+
+            train_triggers_relation?(victim[:rusts_on], trig)
+          end
+        end
+
+        def train_obsoleted_by_entries(train_or_name)
+          victim = resolve_train_variant_entry(train_or_name)
+          return [] unless victim && !victim[:obsolete_on].empty?
+
+          all_game_train_variants.select do |trig|
+            next false if trig[:name] == victim[:name] && trig[:sym] == victim[:sym]
+
+            train_triggers_relation?(victim[:obsolete_on], trig)
+          end
+        end
+
+        def train_rust_slugs(train_or_name)
+          return [] unless train_or_name && @game
+
+          train_rusts_entries(train_or_name).map { |e| train_dom_slug(e[:name]) }.reject(&:empty?).uniq
+        end
+
+        def train_obsolete_slugs(train_or_name)
+          return [] unless train_or_name && @game
+
+          train_obsoletes_entries(train_or_name).map { |e| train_dom_slug(e[:name]) }.reject(&:empty?).uniq
         end
 
         def train_rusted_by_slugs(train_or_name)
           return [] unless train_or_name && @game
 
-          victim = resolve_train_entity(train_or_name)
-          raw_rusts =
-            if victim
-              if victim.is_a?(Hash)
-                Array(victim[:rusts_on] || victim['rusts_on']) +
-                  Array(victim[:obsolete_on] || victim['obsolete_on'])
-              else
-                rusts_on = victim.respond_to?(:rusts_on) ? victim.rusts_on : nil
-                obsolete_on = victim.respond_to?(:obsolete_on) ? victim.obsolete_on : nil
+          victim = resolve_train_variant_entry(train_or_name)
+          return [] unless victim && !victim[:rusts_on].empty?
 
-                Array(rusts_on) + Array(obsolete_on)
-              end
-            end
+          matched_slugs = train_rusted_by_entries(victim).map { |e| train_dom_slug(e[:name]) }
+          fallback_slugs = victim[:rusts_on].map { |r| train_dom_slug(r) }
+          (matched_slugs + fallback_slugs).reject(&:empty?).uniq
+        end
 
-          if raw_rusts.nil? || (raw_rusts.respond_to?(:empty?) && raw_rusts.empty?)
-            v_name = (victim.respond_to?(:name) ? victim.name : train_or_name.to_s).tr('()', '').strip.downcase
-            cand = all_game_train_definitions.find do |c|
-              c_name = (if c.is_a?(Hash)
-                          c[:name]
-                        else
-                          (c.respond_to?(:name) ? c.name : c.to_s)
-                        end).tr('()', '').strip.downcase
-              c_name == v_name
-            end
-            if cand
-              if cand.is_a?(Hash)
-                raw_rusts =
-                  Array(cand[:rusts_on] || cand['rusts_on']) +
-                  Array(cand[:obsolete_on] || cand['obsolete_on'])
-              else
-                rusts_on = cand.respond_to?(:rusts_on) ? cand.rusts_on : nil
-                obsolete_on = cand.respond_to?(:obsolete_on) ? cand.obsolete_on : nil
+        def train_obsoleted_by_slugs(train_or_name)
+          return [] unless train_or_name && @game
 
-                raw_rusts = Array(rusts_on) + Array(obsolete_on)
-              end
-            end
-          end
+          victim = resolve_train_variant_entry(train_or_name)
+          return [] unless victim && !victim[:obsolete_on].empty?
 
-          return [] unless raw_rusts
-
-          rust_triggers = Array(raw_rusts).map(&:to_s).reject(&:empty?)
-          return [] if rust_triggers.empty?
-
-          # For rust/phase-out relationships, ignore a '+' suffix.
-          # Thus a rust trigger "4" also matches train "4+".
-          # The displayed train names and DOM slugs remain unchanged.
-          rust_key = ->(value) { value.to_s.tr('()', '').strip.delete('+') }
-
-          candidates = all_game_train_definitions
-          matching_candidates = candidates.select do |t|
-            t_name = (if t.is_a?(Hash)
-                        t[:name]
-                      else
-                        (t.respond_to?(:name) ? t.name : t.to_s)
-                      end).tr('()', '').strip
-
-            t_sym = (if t.is_a?(Hash)
-                       t[:sym] || t[:name]
-                     else
-                       (t.respond_to?(:sym) ? t.sym : t_name)
-                     end).to_s
-
-            t_name_key = rust_key.call(t_name)
-            t_sym_key = rust_key.call(t_sym)
-
-            rust_triggers.any? do |r|
-              r_key = rust_key.call(r)
-              r_key == t_name_key || r_key == t_sym_key
-            end
-          end
-
-          slugs = matching_candidates.map do |t|
-            raw = (if t.is_a?(Hash)
-                     t[:name]
-                   else
-                     (t.respond_to?(:name) ? t.name : t.sym)
-                   end).to_s
-            raw.tr('()', '').strip.downcase.tr('+/ ', 'p__').gsub(/[^a-z0-9_]/, '')
-          end
-
-          fallback_slugs = rust_triggers.map do |r|
-            r.tr('()', '').strip.downcase.tr('+/ ', 'p__').gsub(/[^a-z0-9_]/, '')
-          end
-
-          (slugs + fallback_slugs).reject(&:empty?).uniq
+          matched_slugs = train_obsoleted_by_entries(victim).map { |e| train_dom_slug(e[:name]) }
+          fallback_slugs = victim[:obsolete_on].map { |r| train_dom_slug(r) }
+          (matched_slugs + fallback_slugs).reject(&:empty?).uniq
         end
 
         def train_will_rust_now?(train, source_type)
           return false unless train && @game
           return false if source_type.to_s == 'pool'
 
-          phases = game_phases
-          return false if phases.empty?
-
-          train_p_idx = phase_index(train)
-          return false if train_p_idx.negative?
-
-          current_p_name = if @game.respond_to?(:phase) && @game.phase
-                             @game.phase.respond_to?(:name) ? @game.phase.name : @game.phase.to_s
-                           end
-          current_p_idx = current_p_name ? phase_index(current_p_name) : -1
-
-          return false if current_p_idx >= 0 && train_p_idx <= current_p_idx
-
           slugs = train_rust_slugs(train)
           return false if slugs.empty?
 
           corps = (@game.respond_to?(:all_corporations) && @game.all_corporations) || (@game.respond_to?(:corporations) && @game.corporations) || []
-          corp_trains = corps.flat_map { |c| c.trains || [] }
-          active_slugs = corp_trains.map do |t|
-            (t.respond_to?(:name) ? t.name : t.to_s).tr('()', '').strip.downcase.tr('+/ ', 'p__').gsub(/[^a-z0-9_]/, '')
-          end
+          minors = @game.respond_to?(:minors) && @game.minors ? @game.minors : []
+          pool = @game.respond_to?(:depot) && @game.depot.respond_to?(:discarded) ? (@game.depot.discarded || []) : []
+          active_trains = (corps.flat_map { |c| c.trains || [] } + minors.flat_map { |m| m.trains || [] } + pool)
+                          .reject { |t| t.respond_to?(:rusted) && t.rusted }
+          active_slugs = active_trains.map { |t| train_dom_slug(t.respond_to?(:name) ? t.name : t.to_s) }
 
           (slugs & active_slugs).any?
         end
@@ -1316,26 +1405,42 @@ module View
                        train_def['distance'] || train_def[:distance]
                      end
 
-          rusts_on = if train
-                       train.rusts_on
-                     elsif train_def
-                       train_def['rusts_on'] || train_def[:rusts_on] || train_def['rusts_on_id'] || train_def[:rusts_on_id]
-                     end
-          rusts_on = rusts_on.to_s.sub(/^.*_/, '').capitalize if rusts_on
+          variant_entry = resolve_train_variant_entry(train || clean_name)
 
-          obsolete_on = if train.respond_to?(:obsolete_on)
-                          train.obsolete_on
-                        elsif train_def
-                          train_def['obsolete_on'] || train_def[:obsolete_on] || train_def['obsolete_on_id'] || train_def[:obsolete_on_id]
-                        end
-          obsolete_on = obsolete_on.to_s.sub(/^.*_/, '').capitalize if obsolete_on
+          raw_rusts_on = if variant_entry && !variant_entry[:rusts_on].empty?
+                           variant_entry[:rusts_on]
+                         elsif train && train.respond_to?(:rusts_on) && train.rusts_on
+                           Array(train.rusts_on)
+                         elsif train_def
+                           Array(train_def['rusts_on'] || train_def[:rusts_on] || train_def['rusts_on_id'] || train_def[:rusts_on_id])
+                         else
+                           []
+                         end
+          rusts_on_list = raw_rusts_on.compact.map { |v| v.to_s.sub(/^#{Regexp.escape(gid)}_/i, '').strip }.reject(&:empty?).uniq
+          rusts_on = rusts_on_list.empty? ? nil : rusts_on_list.join(', ')
+
+          raw_obsolete_on = if variant_entry && !variant_entry[:obsolete_on].empty?
+                              variant_entry[:obsolete_on]
+                            elsif train && train.respond_to?(:obsolete_on) && train.obsolete_on
+                              Array(train.obsolete_on)
+                            elsif train_def
+                              Array(train_def['obsolete_on'] || train_def[:obsolete_on] || train_def['obsolete_on_id'] || train_def[:obsolete_on_id])
+                            else
+                              []
+                            end
+          obsolete_on_list = raw_obsolete_on.compact.map { |v| v.to_s.sub(/^#{Regexp.escape(gid)}_/i, '').strip }.reject(&:empty?).uniq
+          obsolete_on = obsolete_on_list.empty? ? nil : obsolete_on_list.join(', ')
 
           available_on = if train.respond_to?(:available_on)
                            train.available_on
                          elsif train_def
                            train_def['available_on'] || train_def[:available_on] || train_def['available_on_id'] || train_def[:available_on_id]
                          end
-          available_on = available_on.to_s.sub(/^.*_/, '').capitalize if available_on
+          available_on = Array(available_on).compact.map { |v| v.to_s.sub(/^#{Regexp.escape(gid)}_/i, '').strip }.reject(&:empty?).join(', ')
+          available_on = nil if available_on.empty?
+
+          rusts_victims = train_rusts_entries(variant_entry || train || clean_name).map { |e| e[:name] }.uniq
+          obsoletes_victims = train_obsoletes_entries(variant_entry || train || clean_name).map { |e| e[:name] }.uniq
 
           is_obsolete = train.respond_to?(:obsolete) && train&.obsolete
 
@@ -1343,12 +1448,12 @@ module View
 
           cost_str = price&.positive? ? " (#{@game.format_currency(price)})" : ''
           status_tag = is_obsolete ? ' [Obsolete]' : ''
-          parent_tag = parent_name ? " (Band #{parent_name}#{cost_str})" : cost_str
+          parent_tag = parent_name && parent_name.to_s != clean_name.to_s ? " (Band #{parent_name}#{cost_str})" : cost_str
           lines << "#{clean_name} Train#{parent_tag}#{status_tag}"
 
           if has_warranty
             lines << 'Status: Warrantied (Immune to rust; consumes 1 warranty token/OR)'
-          elsif train_def && train_def['rusts_on'].nil? && train_def[:rusts_on].nil? && train_def['rusts_on_id'].nil? && train_def[:rusts_on_id].nil? && rusts_on.nil? && !is_obsolete
+          elsif rusts_on.nil? && obsolete_on.nil? && !is_obsolete
             lines << 'Status: Permanent'
           end
 
@@ -1392,11 +1497,12 @@ module View
           notes = train_def ? (train_def['notes'] || train_def[:notes]) : nil
           lines << "Note: #{notes}" if notes && !notes.empty?
 
+          lines << "Rusts: #{rusts_victims.join(', ')}" if rusts_victims.any?
+          lines << "Obsoletes: #{obsoletes_victims.join(', ')}" if obsoletes_victims.any?
+          lines << "Obsoletes on: #{obsolete_on}" if obsolete_on
           if rusts_on
             rust_label = has_warranty ? "Rusts on: #{rusts_on} (Delayed by Warranty)" : "Rusts on: #{rusts_on}"
             lines << rust_label
-          elsif obsolete_on
-            lines << "Obsoletes on: #{obsolete_on}"
           end
 
           lines << "Available on: #{available_on}" if available_on
@@ -1773,6 +1879,56 @@ module View
                   'color: #991b1b !important; ' +
                   'z-index: 99999 !important; ' +
                   '} ' +
+                  '@keyframes obsolete-pulse-glow { ' +
+                  '0% { border-color: #d97706 !important; box-shadow: 0 0 4px rgba(245, 158, 11, 0.7) !important; } ' +
+                  '50% { border-color: #f59e0b !important; box-shadow: 0 0 11px rgba(245, 158, 11, 0.95), inset 0 0 5px rgba(217, 119, 6, 0.4) !important; } ' +
+                  '100% { border-color: #d97706 !important; box-shadow: 0 0 4px rgba(245, 158, 11, 0.7) !important; } ' +
+                  '} ' +
+                  '#viz-master-frame .card-train.train-obsolete-victim { ' +
+                  'animation: obsolete-pulse-glow 0.95s infinite ease-in-out !important; ' +
+                  'border-style: dashed !important; ' +
+                  'background-color: #fffbeb !important; ' +
+                  'color: #92400e !important; ' +
+                  'z-index: 9998 !important; ' +
+                  '} ' +
+                  '#viz-master-frame .card-train.train-obsolete-trigger { ' +
+                  'animation: obsolete-pulse-glow 0.95s infinite ease-in-out !important; ' +
+                  'border: 2px solid #d97706 !important; ' +
+                  'background-color: #fef3c7 !important; ' +
+                  'color: #92400e !important; ' +
+                  'z-index: 99998 !important; ' +
+                  '} ' +
+                  '#dash-fast-tooltip { ' +
+                  'position: fixed; z-index: 2147483647; pointer-events: none; ' +
+                  'max-width: 315px; min-width: 80px; ' +
+                  'background: linear-gradient(160deg, rgba(15, 23, 42, 0.97), rgba(30, 41, 59, 0.97)); ' +
+                  'color: #f1f5f9; border: 1px solid rgba(148, 163, 184, 0.35); ' +
+                  'border-radius: 8px; padding: 7px 11px; ' +
+                  'box-shadow: 0 12px 30px rgba(2, 6, 23, 0.48), 0 2px 6px rgba(0, 0, 0, 0.25); ' +
+                  'font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; ' +
+                  'font-size: 12px; line-height: 1.4; letter-spacing: 0.01em; ' +
+                  'backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); ' +
+                  'opacity: 0; transform: translateY(4px) scale(0.985); ' +
+                  'transition: opacity 0.11s cubic-bezier(0.16, 1, 0.3, 1), transform 0.11s cubic-bezier(0.16, 1, 0.3, 1); ' +
+                  'visibility: hidden; word-wrap: break-word; text-align: left; ' +
+                  '} ' +
+                  '#dash-fast-tooltip.visible { opacity: 1; transform: translateY(0) scale(1); visibility: visible; } ' +
+                  '#dash-fast-tooltip .dft-header { font-size: 12.5px; font-weight: 700; color: #f8fafc; padding-bottom: 5px; margin-bottom: 5px; border-bottom: 1px solid rgba(148, 163, 184, 0.24); display: flex; align-items: center; justify-content: space-between; gap: 8px; } ' +
+                  '#dash-fast-tooltip .dft-badge { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; } ' +
+                  '#dash-fast-tooltip .dft-badge-perm { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); } ' +
+                  '#dash-fast-tooltip .dft-badge-obs { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); } ' +
+                  '#dash-fast-tooltip .dft-badge-warr { background: rgba(99, 102, 241, 0.22); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, 0.45); } ' +
+                  '#dash-fast-tooltip .dft-row { display: flex; align-items: baseline; gap: 6px; margin-top: 3px; } ' +
+                  '#dash-fast-tooltip .dft-key { font-weight: 600; color: #94a3b8; white-space: nowrap; flex-shrink: 0; font-size: 11.5px; } ' +
+                  '#dash-fast-tooltip .dft-val { color: #e2e8f0; } ' +
+                  '#dash-fast-tooltip .dft-row-rust { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(248, 113, 113, 0.3); border-radius: 5px; padding: 2px 6px; margin-top: 4px; } ' +
+                  '#dash-fast-tooltip .dft-row-rust .dft-key { color: #fca5a5; } ' +
+                  '#dash-fast-tooltip .dft-row-rust .dft-val { color: #fee2e2; font-weight: 700; } ' +
+                  '#dash-fast-tooltip .dft-row-obs { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 5px; padding: 2px 6px; margin-top: 4px; } ' +
+                  '#dash-fast-tooltip .dft-row-obs .dft-key { color: #fcd34d; } ' +
+                  '#dash-fast-tooltip .dft-row-obs .dft-val { color: #fef3c7; font-weight: 700; } ' +
+                  '#dash-fast-tooltip .dft-bullet { color: #cbd5e1; padding-left: 8px; margin-top: 2px; font-size: 11.5px; } ' +
+                  '#dash-fast-tooltip .dft-line { color: #e2e8f0; margin-top: 2px; } ' +
                   '#viz-master-frame :has(> .stock-market-token-highlight), #viz-master-frame :has(.stock-market-token-highlight) { z-index: 99999 !important; }';
                 document.head.appendChild(s);
               }
@@ -1848,13 +2004,12 @@ module View
 
               var clearRustHighlights = function() {
                 var root = document.getElementById('viz-master-frame') || document;
-                var victims = root.querySelectorAll('.train-rust-victim');
-                for (var i = 0; i < victims.length; i++) {
-                  victims[i].classList.remove('train-rust-victim');
-                }
-                var triggers = root.querySelectorAll('.train-rust-trigger');
-                for (var j = 0; j < triggers.length; j++) {
-                  triggers[j].classList.remove('train-rust-trigger');
+                var classes = ['train-rust-victim', 'train-rust-trigger', 'train-obsolete-victim', 'train-obsolete-trigger'];
+                for (var c = 0; c < classes.length; c++) {
+                  var els = root.querySelectorAll('.' + classes[c]);
+                  for (var i = 0; i < els.length; i++) {
+                    els[i].classList.remove(classes[c]);
+                  }
                 }
               };
 
@@ -1862,7 +2017,7 @@ module View
                 if (!e.target || !e.target.closest) return;
                 var trainCard = e.target.closest('#viz-master-frame .card-train');
                 if (!trainCard) {
-                  if (!e.target.closest('#viz-master-frame .train-rust-victim, #viz-master-frame .train-rust-trigger')) {
+                  if (!e.target.closest('#viz-master-frame .train-rust-victim, #viz-master-frame .train-rust-trigger, #viz-master-frame .train-obsolete-victim, #viz-master-frame .train-obsolete-trigger')) {
                     clearRustHighlights();
                   }
                   return;
@@ -1882,6 +2037,19 @@ module View
                   }
                 }
 
+                var obsoletesThese = trainCard.getAttribute('data-obsoletes-these');
+                if (obsoletesThese) {
+                  var obsTargetSlugs = obsoletesThese.split(',').filter(Boolean);
+                  for (var oi = 0; oi < obsTargetSlugs.length; oi++) {
+                    var obsVictims = root.querySelectorAll('.card-train[data-train="' + obsTargetSlugs[oi] + '"]');
+                    for (var ok = 0; ok < obsVictims.length; ok++) {
+                      if (!obsVictims[ok].classList.contains('train-rust-victim')) {
+                        obsVictims[ok].classList.add('train-obsolete-victim');
+                      }
+                    }
+                  }
+                }
+
                 var rustedBy = trainCard.getAttribute('data-rusted-by');
                 if (rustedBy) {
                   var triggerSlugs = rustedBy.split(',').filter(Boolean);
@@ -1892,6 +2060,22 @@ module View
                     );
                     for (var m = 0; m < matchingTriggers.length; m++) {
                       matchingTriggers[m].classList.add('train-rust-trigger');
+                    }
+                  }
+                }
+
+                var obsoletedBy = trainCard.getAttribute('data-obsoleted-by');
+                if (obsoletedBy) {
+                  var obsTriggerSlugs = obsoletedBy.split(',').filter(Boolean);
+                  for (var oj = 0; oj < obsTriggerSlugs.length; oj++) {
+                    var obsTriggers = root.querySelectorAll(
+                      '#upcoming_trains .card-train[data-train="' + obsTriggerSlugs[oj] + '"], ' +
+                      '#bank .card-train[data-train="' + obsTriggerSlugs[oj] + '"]'
+                    );
+                    for (var om = 0; om < obsTriggers.length; om++) {
+                      if (!obsTriggers[om].classList.contains('train-rust-trigger')) {
+                        obsTriggers[om].classList.add('train-obsolete-trigger');
+                      }
                     }
                   }
                 }
@@ -1910,6 +2094,241 @@ module View
 
               window.addEventListener('scroll', clearRustHighlights, true);
               window.addEventListener('click', clearRustHighlights, true);
+            }
+
+            if (!window._dash_custom_tooltip_installed) {
+              window._dash_custom_tooltip_installed = true;
+              var ttTimer = null;
+              var ttActiveTarget = null;
+              var ttLastHideTime = 0;
+              var ttLastEvent = null;
+
+              var ensureFastTooltip = function() {
+                var el = document.getElementById('dash-fast-tooltip');
+                if (!el) {
+                  el = document.createElement('div');
+                  el.id = 'dash-fast-tooltip';
+                  el.setAttribute('role', 'tooltip');
+                  document.body.appendChild(el);
+                }
+                return el;
+              };
+
+              var hideFastTooltip = function() {
+                if (ttTimer) {
+                  clearTimeout(ttTimer);
+                  ttTimer = null;
+                }
+                var el = document.getElementById('dash-fast-tooltip');
+                if (el && el.classList.contains('visible')) {
+                  el.classList.remove('visible');
+                  ttLastHideTime = Date.now();
+                }
+                ttActiveTarget = null;
+              };
+
+              var positionFastTooltip = function(e, tip) {
+                if (!e || !tip) return;
+                var offsetX = 14;
+                var offsetY = 18;
+                var rect = tip.getBoundingClientRect();
+                var w = rect.width || 220;
+                var h = rect.height || 40;
+                var vw = window.innerWidth;
+                var vh = window.innerHeight;
+
+                var x = e.clientX + offsetX;
+                var y = e.clientY + offsetY;
+                if (x + w > vw - 10) x = e.clientX - w - 12;
+                if (x < 10) x = 10;
+                if (y + h > vh - 10) y = e.clientY - h - 12;
+                if (y < 10) y = 10;
+
+                tip.style.left = Math.round(x) + 'px';
+                tip.style.top = Math.round(y) + 'px';
+              };
+
+              var renderFastTooltipContent = function(tip, rawText) {
+                while (tip.firstChild) tip.removeChild(tip.firstChild);
+                var lines = String(rawText).split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
+                if (lines.length === 0) return;
+
+                if (lines.length === 1) {
+                  var single = document.createElement('div');
+                  single.textContent = lines[0];
+                  tip.appendChild(single);
+                  return;
+                }
+
+                var headerText = lines[0];
+                var headerBadge = null;
+                if (/\[Obsolete\]/i.test(headerText)) {
+                  headerText = headerText.replace(/\s*\[Obsolete\]/i, '').trim();
+                  headerBadge = { label: 'Obsolete', cls: 'dft-badge-obs' };
+                }
+
+                var headerEl = document.createElement('div');
+                headerEl.className = 'dft-header';
+                var titleSpan = document.createElement('span');
+                titleSpan.textContent = headerText;
+                headerEl.appendChild(titleSpan);
+
+                for (var idx = 1; idx < lines.length; idx++) {
+                  var ln = lines[idx];
+                  if (/^Status:\s*Permanent/i.test(ln) && !headerBadge) {
+                    headerBadge = { label: 'Permanent', cls: 'dft-badge-perm' };
+                    lines[idx] = null;
+                  } else if (/^Status:\s*Warrantied/i.test(ln) && !headerBadge) {
+                    headerBadge = { label: 'Warrantied', cls: 'dft-badge-warr' };
+                  }
+                }
+
+                if (headerBadge) {
+                  var b = document.createElement('span');
+                  b.className = 'dft-badge ' + headerBadge.cls;
+                  b.textContent = headerBadge.label;
+                  headerEl.appendChild(b);
+                }
+                tip.appendChild(headerEl);
+
+                for (var i = 1; i < lines.length; i++) {
+                  var line = lines[i];
+                  if (!line) continue;
+
+                  if (line.indexOf('•') === 0 || line.indexOf('- ') === 0) {
+                    var bul = document.createElement('div');
+                    bul.className = 'dft-bullet';
+                    bul.textContent = line;
+                    tip.appendChild(bul);
+                    continue;
+                  }
+
+                  var colonIdx = line.indexOf(':');
+                  if (colonIdx > 0 && colonIdx <= 22) {
+                    var key = line.slice(0, colonIdx).trim();
+                    var val = line.slice(colonIdx + 1).trim();
+                    var row = document.createElement('div');
+                    var rowCls = 'dft-row';
+                    if (/^(Rusts|Rusts on|Rusted by)$/i.test(key)) {
+                      rowCls += ' dft-row-rust';
+                    } else if (/^(Obsoletes|Obsoletes on|Obsoleted by|Phases out)$/i.test(key)) {
+                      rowCls += ' dft-row-obs';
+                    }
+                    row.className = rowCls;
+
+                    var kSpan = document.createElement('span');
+                    kSpan.className = 'dft-key';
+                    kSpan.textContent = key + ':';
+                    var vSpan = document.createElement('span');
+                    vSpan.className = 'dft-val';
+                    vSpan.textContent = val;
+                    row.appendChild(kSpan);
+                    row.appendChild(vSpan);
+                    tip.appendChild(row);
+                  } else {
+                    var plain = document.createElement('div');
+                    plain.className = 'dft-line';
+                    plain.textContent = line;
+                    tip.appendChild(plain);
+                  }
+                }
+              };
+
+              var findTooltipTarget = function(startNode) {
+                var node = startNode;
+                while (node && node !== document.body && node !== document.documentElement) {
+                  if (node.nodeType === 1) {
+                    if (node.hasAttribute('title')) {
+                      var tVal = node.getAttribute('title');
+                      node.removeAttribute('title');
+                      if (tVal && tVal.trim().length > 0) {
+                        node.setAttribute('data-dash-tooltip', tVal);
+                      } else {
+                        node.removeAttribute('data-dash-tooltip');
+                      }
+                    }
+                    var cached = node.getAttribute('data-dash-tooltip');
+                    if (cached && cached.trim().length > 0) {
+                      return node;
+                    }
+                  }
+                  node = node.parentNode;
+                }
+                return null;
+              };
+
+              document.addEventListener('mouseover', function(e) {
+                if (!e.target || !e.target.closest) return;
+                if (!e.target.closest('#viz-master-frame, .dashboard-overlay, [id*="overlay"]')) {
+                  hideFastTooltip();
+                  return;
+                }
+                var portal = document.getElementById('railcard-portal');
+                if (portal && portal.style.display !== 'none' && portal.innerHTML) {
+                  hideFastTooltip();
+                  return;
+                }
+
+                var target = findTooltipTarget(e.target);
+                if (!target) {
+                  hideFastTooltip();
+                  return;
+                }
+                if (target === ttActiveTarget) return;
+
+                var text = target.getAttribute('data-dash-tooltip');
+                if (!text || !text.trim()) {
+                  hideFastTooltip();
+                  return;
+                }
+
+                if (ttTimer) clearTimeout(ttTimer);
+                ttActiveTarget = target;
+                ttLastEvent = e;
+                var isWarm = (Date.now() - ttLastHideTime) < 350;
+                var delay = isWarm ? 30 : 110;
+
+                ttTimer = setTimeout(function() {
+                  ttTimer = null;
+                  if (ttActiveTarget !== target) return;
+                  var pCheck = document.getElementById('railcard-portal');
+                  if (pCheck && pCheck.style.display !== 'none' && pCheck.innerHTML) {
+                    hideFastTooltip();
+                    return;
+                  }
+                  var tip = ensureFastTooltip();
+                  renderFastTooltipContent(tip, text);
+                  tip.classList.add('visible');
+                  positionFastTooltip(ttLastEvent || e, tip);
+                }, delay);
+              }, true);
+
+              document.addEventListener('mousemove', function(e) {
+                if (!ttActiveTarget) return;
+                ttLastEvent = e;
+                var tip = document.getElementById('dash-fast-tooltip');
+                if (tip && tip.classList.contains('visible')) {
+                  positionFastTooltip(e, tip);
+                }
+              }, true);
+
+              document.addEventListener('mouseout', function(e) {
+                if (!ttActiveTarget) return;
+                var rel = e.relatedTarget;
+                if (!rel || !ttActiveTarget.contains(rel)) {
+                  hideFastTooltip();
+                }
+              }, true);
+
+              window.addEventListener('mousedown', hideFastTooltip, true);
+              window.addEventListener('scroll', hideFastTooltip, true);
+              window.addEventListener('blur', hideFastTooltip, true);
+              window.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') hideFastTooltip();
+              }, true);
+            }
+
+            if (!window.triggerRustExplosion) {
 
           window.triggerRustExplosion = function(slugs) {
                 if (!slugs || slugs.length === 0) return;
@@ -2359,7 +2778,7 @@ module View
           card_props[:attrs][:id] = clean_wrapper_id if has_wrapper_id
           card_props[:attrs][:title] = hover_title if hover_title && !needs_wrapper
           if is_train
-            t_slug = (train_target.respond_to?(:name) ? train_target.name : text).to_s.tr('()', '').strip.downcase.tr('+', 'p').gsub(/[^a-z0-9_]/, '')
+            t_slug = train_dom_slug(train_target.respond_to?(:name) ? train_target.name : text)
             card_props[:attrs]['data-train'] = t_slug unless t_slug.empty?
 
             r_these = train_rust_slugs(train_target)
@@ -2367,6 +2786,12 @@ module View
 
             r_by = train_rusted_by_slugs(train_target)
             card_props[:attrs]['data-rusted-by'] = r_by.join(',') unless r_by.empty?
+
+            o_these = train_obsolete_slugs(train_target)
+            card_props[:attrs]['data-obsoletes-these'] = o_these.join(',') unless o_these.empty?
+
+            o_by = train_obsoleted_by_slugs(train_target)
+            card_props[:attrs]['data-obsoleted-by'] = o_by.join(',') unless o_by.empty?
           end
           card_props[:on] = { click: click_handler } if is_clickable
 

@@ -173,55 +173,51 @@ module View
             step,
             entity,
             train,
-            variant_name
+            variant_name,
+            price
           )
 
         if variant_is_buyable
-          can_afford =
-            entity.cash >= price
+          card_classes << 'action-buy'
+          card_classes << 'clickable'
 
-          if can_afford
-            card_classes << 'action-buy'
-            card_classes << 'clickable'
+          click_handler = lambda {
+            variant_str = variant_name.to_s
+            display_train = train_entity_for_variant(train, variant_name, price)
 
-            click_handler = lambda {
-              variant_str = variant_name.to_s
-              display_train = train_entity_for_variant(train, variant_name, price)
-
-              if @train_handler
-                @train_handler.call(
-                  train,
-                  price,
-                  variant_str,
-                  type
-                )
-              else
-                if train_will_rust_now?(display_train, type)
-                  rust_slugs = train_rust_slugs(display_train)
-                  %x{
-                    if (typeof window !== 'undefined' && window.triggerRustExplosion && #{rust_slugs}.length > 0) {
-                      window.triggerRustExplosion(#{rust_slugs});
-                    }
+            if @train_handler
+              @train_handler.call(
+                train,
+                price,
+                variant_str,
+                type
+              )
+            else
+              if train_will_rust_now?(display_train, type)
+                rust_slugs = train_rust_slugs(display_train)
+                %x{
+                  if (typeof window !== 'undefined' && window.triggerRustExplosion && #{rust_slugs}.length > 0) {
+                    window.triggerRustExplosion(#{rust_slugs});
                   }
-                end
+                }
+              end
 
-                process_action(
-                  Engine::Action::BuyTrain.new(
-                    entity,
-                    train: train,
-                    price: price,
-                    variant: (
-                      if variant_str == train.name.to_s
-                        nil
-                      else
-                        variant_str
-                      end
-                    )
+              process_action(
+                Engine::Action::BuyTrain.new(
+                  entity,
+                  train: train,
+                  price: price,
+                  variant: (
+                    if variant_str == train.name.to_s
+                      nil
+                    else
+                      variant_str
+                    end
                   )
                 )
-              end
-            }
-          end
+              )
+            end
+          }
         end
 
         available_count = train_available_count(train, variant_name, from_pool: (type == 'pool'))
@@ -245,8 +241,8 @@ module View
           'data-bank-train-id' => train.id.to_s,
           'data-bank-engine-trains' => debug_buyable.map { |t| "#{t.id}:#{t.name}" }.join(','),
           'data-bank-matched' => debug_buyable.include?(train).to_s,
-          'data-bank-variant-ok' => train_variant_buyable?(debug_step, debug_entity, train, variant_name).to_s,
-          'data-bank-affordable' => (debug_entity.respond_to?(:cash) && debug_entity.cash >= price).to_s,
+          'data-bank-variant-ok' => train_variant_buyable?(debug_step, debug_entity, train, variant_name, price).to_s,
+          'data-bank-affordable' => depot_train_affordable_or_mandatory?(debug_step, debug_entity, price).to_s,
         }
         display_train = train_entity_for_variant(train, variant_name, price)
         card_el = render_railcard(variant_name.to_s, card_classes, click_handler, entity: display_train)
@@ -290,31 +286,163 @@ module View
         end
       end
 
-      # Match the Action Hub's engine-based train candidate selection.
-      # The bank additionally requires corporation cash, not emergency buying power.
-      def train_variant_buyable?(step, entity, train, variant_name)
+      # Exact parity with Action Hub's generic train-buying eligibility and
+      # mandatory/emergency purchase exception (preserving voluntary affordability).
+      def depot_train_affordable_or_mandatory?(step, entity, price)
+        return false unless step && entity
+
+        buying_power =
+          begin
+            if step.respond_to?(:buying_power)
+              step.buying_power(entity).to_i
+            elsif entity.respond_to?(:cash)
+              entity.cash.to_i
+            else
+              0
+            end
+          rescue StandardError
+            entity.respond_to?(:cash) ? entity.cash.to_i : 0
+          end
+
+        price_i = price.to_i
+        return true if price_i <= buying_power
+
+        must_buy =
+          begin
+            step.respond_to?(:must_buy_train?) && step.must_buy_train?(entity)
+          rescue StandardError
+            false
+          end
+        return false unless must_buy
+
+        can_finance =
+          begin
+            step.respond_to?(:can_finance?) && step.can_finance?(entity)
+          rescue StandardError
+            false
+          end
+
+        must_take_loan =
+          begin
+            step.respond_to?(:must_take_loan?) && step.must_take_loan?(entity)
+          rescue StandardError
+            false
+          end
+
+        return true if can_finance || must_take_loan
+
+        president_may_contribute =
+          begin
+            if step.respond_to?(:president_may_contribute?)
+              begin
+                step.president_may_contribute?(entity)
+              rescue ArgumentError
+                begin
+                  step.president_may_contribute?(entity, nil)
+                rescue ArgumentError
+                  step.president_may_contribute?
+                end
+              end
+            else
+              false
+            end
+          rescue StandardError
+            false
+          end
+
+        return false unless president_may_contribute
+
+        must_issue_before_ebuy =
+          begin
+            step.respond_to?(:must_issue_before_ebuy?) &&
+              step.must_issue_before_ebuy?(entity) &&
+              step.respond_to?(:issuable_shares) &&
+              Array(step.issuable_shares(entity)).any?
+          rescue StandardError
+            false
+          end
+
+        return false if must_issue_before_ebuy
+
+        ebuy_only_cheapest =
+          begin
+            if step.respond_to?(:ebuy_offer_only_cheapest_depot_train?)
+              step.ebuy_offer_only_cheapest_depot_train?
+            elsif @game.class.const_defined?(:EBUY_DEPOT_TRAIN_MUST_BE_CHEAPEST)
+              @game.class::EBUY_DEPOT_TRAIN_MUST_BE_CHEAPEST
+            else
+              false
+            end
+          rescue StandardError
+            false
+          end
+
+        return true unless ebuy_only_cheapest
+
+        prices = []
+        if step.respond_to?(:cheapest_train_price)
+          begin
+            prices << step.cheapest_train_price(entity)
+          rescue StandardError
+          end
+        end
+        depot = @game.respond_to?(:depot) ? @game.depot : nil
+        if depot.respond_to?(:min_depot_price)
+          begin
+            prices << depot.min_depot_price
+          rescue StandardError
+          end
+        end
+        cheapest_depot_price = prices.compact.map(&:to_i).select(&:positive?).max
+        cheapest_depot_price.nil? || cheapest_depot_price <= 0 || price_i <= cheapest_depot_price
+      rescue StandardError
+        false
+      end
+
+      def train_variant_buyable?(step, entity, train, variant_name, price = nil)
         return false unless step && entity && step.respond_to?(:buyable_trains)
         return false unless Array(step.buyable_trains(entity)).include?(train)
 
-        return false if step.respond_to?(:can_buy_train?) && !step.can_buy_train?(entity, train)
+        must_buy =
+          begin
+            step.respond_to?(:must_buy_train?) && step.must_buy_train?(entity)
+          rescue StandardError
+            false
+          end
+
+        can_buy_normal =
+          begin
+            (!step.respond_to?(:can_buy_train?) || step.can_buy_train?(entity)) &&
+              (!step.respond_to?(:room?) || step.room?(entity))
+          rescue StandardError
+            true
+          end
+
+        return false unless can_buy_normal || must_buy
 
         if step.respond_to?(:buyable_train_variants) && train.respond_to?(:variants)
           allowed = Array(step.buyable_train_variants(train, entity))
           variants = train.variants || {}
-          return variants.any? do |name, data|
+          variant_ok = variants.any? do |name, data|
             next false unless allowed.include?(data)
 
             actual_name = data.respond_to?(:[]) ? (data[:name] || data['name'] || name) : name
             actual_name.to_s == variant_name.to_s
           end
+          return false unless variant_ok
         end
 
-        true
+        effective_price = price.nil? ? train.price : price
+        depot_train_affordable_or_mandatory?(step, entity, effective_price)
       rescue StandardError
         false
       end
 
       def train_purchase_step(entity)
+        if entity && @game.round.respond_to?(:step_for)
+          step = @game.round.step_for(entity, 'buy_train')
+          return step if step
+        end
         @game.round.active_step(entity)
       rescue ArgumentError
         @game.round.active_step
@@ -658,26 +786,22 @@ module View
             click_handler = nil
 
             if train_buyable_step && active_entity && active_entity.respond_to?(:cash) &&
-               train_variant_buyable?(step, active_entity, train, variant_name)
-              can_afford = active_entity.cash >= price
-
-              if can_afford
-                card_classes << 'action-buy'
-                card_classes << 'clickable'
-                click_handler = lambda {
-                  variant_str = variant_name.to_s
-                  if @train_handler
-                    @train_handler.call(train, price, variant_str, 'fresh')
-                  else
-                    process_action(Engine::Action::BuyTrain.new(
-                      active_entity,
-                      train: train,
-                      price: price,
-                      variant: (variant_str == train.name.to_s ? nil : variant_str)
-                    ))
-                  end
-                }
-              end
+               train_variant_buyable?(step, active_entity, train, variant_name, price)
+              card_classes << 'action-buy'
+              card_classes << 'clickable'
+              click_handler = lambda {
+                variant_str = variant_name.to_s
+                if @train_handler
+                  @train_handler.call(train, price, variant_str, 'fresh')
+                else
+                  process_action(Engine::Action::BuyTrain.new(
+                    active_entity,
+                    train: train,
+                    price: price,
+                    variant: (variant_str == train.name.to_s ? nil : variant_str)
+                  ))
+                end
+              }
             end
 
             available_count = train_available_count(train, variant_name)

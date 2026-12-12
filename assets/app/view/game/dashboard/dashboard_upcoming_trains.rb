@@ -57,22 +57,17 @@ module View
         details = []
         rust_details = []
 
-        all_trains = (@game.respond_to?(:trains) && @game.trains) || (@depot.respond_to?(:trains) && @depot.trains) || []
-
-        rusts = all_trains.select do |t|
-          Array(t.rusts_on).map(&:to_s).include?(train.sym.to_s) || Array(t.rusts_on).map(&:to_s).include?(train.name.to_s)
-        end.map(&:name).uniq
+        rusts = train_rusts_entries(train).map { |e| e[:name] }.uniq
         rust_details << "Rusts: #{rusts.join(', ')} train#{'s' if rusts.size > 1}" if rusts.any?
 
-        obsoletes = all_trains.select do |t|
-          Array(t.obsolete_on).map(&:to_s).include?(train.sym.to_s) || Array(t.obsolete_on).map(&:to_s).include?(train.name.to_s)
-        end.map(&:name).uniq
+        obsoletes = train_obsoletes_entries(train).map { |e| e[:name] }.uniq
         rust_details << "Phases out: #{obsoletes.join(', ')}" if obsoletes.any?
 
-        rust_details << "Rusted later by: #{Array(train.rusts_on).join(', ')}" if train.rusts_on && !train.rusts_on.empty?
-        if train.obsolete_on && !train.obsolete_on.empty?
-          rust_details << "Obsoleted later by: #{Array(train.obsolete_on).join(', ')}"
-        end
+        entry = resolve_train_variant_entry(train)
+        rusts_on = entry ? entry[:rusts_on] : Array(train.rusts_on).compact.map(&:to_s).reject(&:empty?)
+        obsolete_on = entry ? entry[:obsolete_on] : Array(train.obsolete_on).compact.map(&:to_s).reject(&:empty?)
+        rust_details << "Rusted later by: #{rusts_on.join(', ')}" if rusts_on.any?
+        rust_details << "Obsoleted later by: #{obsolete_on.join(', ')}" if obsolete_on.any?
 
         phases = if @game.respond_to?(:phases) && @game.phases.is_a?(Array)
                    @game.phases
@@ -294,6 +289,7 @@ module View
             rem_text = train.unlimited ? '(∞)' : "(#{entry[:remaining].size})"
             tooltip_node = nil
             wrapper_id = "upcoming_train_#{train.id}_#{name.tr('/', '_')}"
+            display_train = train_entity_for_variant(train, name, entry[:price])
             card_node = render_railcard(
               name,
               %w[game-card card-train],
@@ -302,7 +298,7 @@ module View
               nil,
               wrapper_id,
               %w[status-corp-wrapper cmd-corp-wrapper],
-              entity: train
+              entity: display_train
             )
 
             h(:div, {
@@ -341,6 +337,7 @@ module View
                          end
               tooltip_node = nil
               wrapper_id = "upcoming_train_#{train.id}_#{name.tr('/', '_')}"
+              display_train = train_entity_for_variant(train, name, ent[:price])
               card_node = render_railcard(
                 name,
                 %w[game-card card-train],
@@ -349,7 +346,7 @@ module View
                 nil,
                 wrapper_id,
                 %w[status-corp-wrapper cmd-corp-wrapper],
-                entity: train
+                entity: display_train
               )
 
               h(:div, {

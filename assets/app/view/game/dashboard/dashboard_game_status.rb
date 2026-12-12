@@ -2607,16 +2607,35 @@ module View
                                    elsif step_buyable_trains
                                      step_buyable_trains.include?(t)
                                    elsif train_buyable_step
-                                     !step.respond_to?(:can_buy_train?) || step.can_buy_train?(active_entity, t)
+                                     !step.respond_to?(:can_buy_train?) || step.can_buy_train?(active_entity)
                                    else
                                      false
                                    end
 
           if is_buyable_other_train
+            fixed_p =
+              if step.respond_to?(:fixed_price)
+                begin; step.fixed_price(t); rescue StandardError; nil; end
+              end
+            if fixed_p.nil? && step.respond_to?(:must_buy_at_face_value?)
+              begin
+                fixed_p = t.price if step.must_buy_at_face_value?(t, active_entity)
+              rescue StandardError
+              end
+            end
+            bp = step.respond_to?(:buying_power) ? step.buying_power(active_entity).to_i : (active_entity.respond_to?(:cash) ? active_entity.cash.to_i : 0)
+            if fixed_p && fixed_p.to_i > bp
+              is_buyable_other_train = false
+            end
+          end
+
+          if is_buyable_other_train
             card_classes << 'action-buy'
             card_classes << 'clickable'
-            min_price = 1
-            max_price = if step.respond_to?(:max_price)
+            min_price = fixed_p ? fixed_p.to_i : 1
+            max_price = if fixed_p
+                          fixed_p.to_i
+                        elsif step.respond_to?(:max_price)
                           step.max_price(active_entity, t)
                         else
                           (active_entity.respond_to?(:cash) ? active_entity.cash : 9999)
@@ -2624,13 +2643,17 @@ module View
 
             train_click_handler = lambda {
               `var p = document.getElementById('railcard-portal'); if (p) { p.style.display = 'none'; p.innerHTML = ''; }`
-              menu_title = "Buy #{t.name} from #{corporation.name} (#{min_price}-#{max_price}):"
-              default_price = min_price
+              source_selector = "#train_wrapper_#{corporation.id}_#{t.id}"
+              if fixed_p || min_price == max_price
+                exec_buy_corporate_train(source_selector, active_entity, t, min_price, corporation.id)
+              else
+                menu_title = "Buy #{t.name} from #{corporation.name} (#{min_price}-#{max_price}):"
+                default_price = min_price
 
-              show_price_dialog(menu_title, min_price, max_price, default_price, lambda { |price_val|
-                source_selector = "#train_wrapper_#{corporation.id}_#{t.id}"
-                exec_buy_corporate_train(source_selector, active_entity, t, price_val, corporation.id)
-              })
+                show_price_dialog(menu_title, min_price, max_price, default_price, lambda { |price_val|
+                  exec_buy_corporate_train(source_selector, active_entity, t, price_val, corporation.id)
+                })
+              end
             }
           elsif train_discardable_step && active_entity == corporation
             card_classes << 'action-sell'
@@ -2643,8 +2666,7 @@ module View
 
           wrapper_id = "train_wrapper_#{corporation.id}_#{t.id}"
           train_card = render_railcard(t.obsolete ? "(#{t.name})" : t.name, card_classes, train_click_handler, nil, menu_dropdown, wrapper_id, entity: t)
-          train_price = t.respond_to?(:price) && t.price ? @game.format_currency(t.price) : ''
-          h(:div, { attrs: { title: train_price }, style: { display: 'inline-flex' } }, [train_card])
+          h(:div, { style: { display: 'inline-flex' } }, [train_card])
         end
 
         raw_limit = begin

@@ -3138,6 +3138,7 @@ module View
                 )
               end
 
+              display_train = respond_to?(:train_entity_for_variant) ? train_entity_for_variant(train, variant_str, price) : train
               card = render_railcard(
                 variant_str,
                 %w[game-card action-buy clickable card-train],
@@ -3146,7 +3147,7 @@ module View
                 nil,
                 wrapper_id,
                 nil,
-                entity: train
+                entity: display_train
               )
 
               train_boxes << h(
