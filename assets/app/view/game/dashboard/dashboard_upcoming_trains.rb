@@ -63,6 +63,9 @@ module View
         obsoletes = train_obsoletes_entries(train).map { |e| e[:name] }.uniq
         rust_details << "Phases out: #{obsoletes.join(', ')}" if obsoletes.any?
 
+        closes_privs = train_closes_companies(train).map { |c| (c.respond_to?(:sym) && c.sym ? c.sym : c.name).to_s }.uniq
+        rust_details << "Closes privates: #{closes_privs.join(', ')}" if closes_privs.any?
+
         entry = resolve_train_variant_entry(train)
         rusts_on = entry ? entry[:rusts_on] : Array(train.rusts_on).compact.map(&:to_s).reject(&:empty?)
         obsolete_on = entry ? entry[:obsolete_on] : Array(train.obsolete_on).compact.map(&:to_s).reject(&:empty?)

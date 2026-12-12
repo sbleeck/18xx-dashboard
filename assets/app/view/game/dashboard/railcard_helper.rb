@@ -20,6 +20,10 @@ module View
           }
         '
 
+        def self.closure_map_cache
+          @closure_map_cache ||= {}
+        end
+
         def minor_entity?(entity)
           return false unless entity
 
@@ -138,7 +142,7 @@ module View
           ')
         end
 
-        def render_company_tooltip(title, subtitle, desc, val, rev, owner, hexes = [], price = nil)
+        def render_company_tooltip(title, subtitle, desc, val, rev, owner, hexes = [], price = nil, closure_text = nil)
           bottom_row = [
             h(:span, ['Value: ', h(:span, { style: { fontFamily: FONT_MONEY, fontWeight: 'bold', color: COLOR_MONEY } }, val)]),
           ]
@@ -147,6 +151,24 @@ module View
           end
           bottom_row << h(:span, ['Revenue: ', h(:span, { style: { fontFamily: FONT_MONEY, fontWeight: 'bold', color: COLOR_MONEY } }, rev)])
           clean_desc = desc.to_s.gsub(%r{<br\s*/?>}i, ' ').gsub(%r{</?[^>]+>}, '').strip
+
+          closure_banner =
+            if closure_text && !closure_text.to_s.strip.empty?
+              h(:div, {
+                  style: {
+                    marginTop: '6px',
+                    padding: '4px 8px',
+                    borderRadius: '4px',
+                    backgroundColor: '#f5f3ff',
+                    border: '1px solid #c4b5fd',
+                    color: '#5b21b6',
+                    fontSize: '0.75rem',
+                    fontWeight: 'bold',
+                    textAlign: 'center',
+                    lineHeight: '1.25',
+                  },
+                }, closure_text.to_s)
+            end
 
           card_container = h(:div, {
                                style: {
@@ -222,7 +244,8 @@ module View
                     color: '#4b5563',
                   },
                 }, "Owner: #{owner}"),
-            ]),
+              closure_banner,
+            ].compact),
           ])
 
           h(:div, {
@@ -276,7 +299,8 @@ module View
                         price_val.is_a?(Numeric) ? @game.format_currency(price_val) : price_val.to_s
                       end
 
-          render_company_tooltip('Private Company', c.name, desc_text, value_str, revenue_str, owner_name, target_hexes, price_str)
+          closure_text = company_closure_summary(c)
+          render_company_tooltip('Private Company', c.name, desc_text, value_str, revenue_str, owner_name, target_hexes, price_str, closure_text)
         end
 
         def company_hover_text(c, price: nil)
@@ -329,6 +353,8 @@ module View
           finance << "Revenue: #{revenue_str}"
           lines << finance.join(' | ')
           lines << "Owner: #{owner_name}"
+          closure_text = company_closure_summary(c)
+          lines << "Closes: #{closure_text.sub(/^Closes\s+/i, '')}" if closure_text && !closure_text.empty?
           lines.join("\n")
         end
 
@@ -1326,6 +1352,429 @@ module View
           (slugs & active_slugs).any?
         end
 
+        def company_dom_slug(raw)
+          id_str = if raw.respond_to?(:id) && raw.id
+                     raw.id.to_s
+                   elsif raw.respond_to?(:sym) && raw.sym
+                     raw.sym.to_s
+                   else
+                     raw.to_s
+                   end
+          id_str.strip.downcase.tr('+/ ', 'p__').gsub(/[^a-z0-9_-]/, '')
+        end
+
+        def open_game_companies
+          return [] unless @game.respond_to?(:companies) && @game.companies
+
+          @game.companies.reject { |c| c.respond_to?(:closed?) && c.closed? }
+        end
+
+        def company_close_abilities(company)
+          return [] unless company
+
+          abs = if company.respond_to?(:all_abilities)
+                  Array(company.all_abilities)
+                elsif company.respond_to?(:abilities)
+                  Array(company.abilities)
+                else
+                  []
+                end
+          abs.select { |ab| ab.respond_to?(:type) && ab.type == :close }
+        end
+
+        def current_phase_index
+          phases = game_phases
+          return -1 if phases.empty?
+
+          cur_name = if @game.respond_to?(:phase) && @game.phase
+                       @game.phase.respond_to?(:name) ? @game.phase.name.to_s : @game.phase.to_s
+                     end
+          return -1 unless cur_name && !cur_name.empty?
+
+          phases.index { |p| p[:name].to_s == cur_name } || -1
+        end
+
+        def phase_index_by_name(phase_name)
+          return -1 unless phase_name
+
+          p_str = phase_name.to_s
+          game_phases.index { |p| p[:name].to_s == p_str } || -1
+        end
+
+        def phase_triggered_by_train?(phase_hash, train_entry)
+          return false unless phase_hash.is_a?(Hash) && train_entry
+
+          ons = Array(phase_hash[:on]).compact.map(&:to_s).reject(&:empty?)
+          return false if ons.empty?
+
+          t_sym = train_entry[:sym].to_s
+          t_name = train_entry[:name].to_s
+          t_id = train_entry[:train].respond_to?(:id) ? train_entry[:train].id.to_s : nil
+          ons.include?(t_sym) || ons.include?(t_name) || (t_id && ons.include?(t_id))
+        end
+
+        def phase_index_after_buying_train(train_entry)
+          phases = game_phases
+          idx = current_phase_index
+          return idx if phases.empty? || idx.negative? || train_entry.nil?
+
+          while (next_phase = phases[idx + 1])
+            break unless phase_triggered_by_train?(next_phase, train_entry)
+
+            idx += 1
+          end
+          idx
+        end
+
+        def pending_depot_trains_with_events
+          return [] unless @game.respond_to?(:depot) && @game.depot
+
+          depot = @game.depot
+          candidates = []
+          candidates.concat(Array(depot.upcoming)) if depot.respond_to?(:upcoming)
+          if depot.respond_to?(:trains)
+            candidates.concat(Array(depot.trains).select { |t| t.owner == depot })
+          end
+
+          seen_ids = {}
+          results = []
+          candidates.compact.each do |t|
+            next if t.respond_to?(:rusted) && t.rusted
+            next if depot.respond_to?(:discarded) && Array(depot.discarded).include?(t)
+
+            tid = t.respond_to?(:id) ? t.id.to_s : t.object_id.to_s
+            next if seen_ids[tid]
+
+            seen_ids[tid] = true
+            evs = t.respond_to?(:events) ? Array(t.events).compact : []
+            next if evs.empty?
+
+            results << { train: t, events: evs }
+          end
+          results
+        end
+
+        def pending_depot_trains_with_event(event_type)
+          target = event_type.to_s
+          results = []
+          pending_depot_trains_with_events.each do |item|
+            t = item[:train]
+            matched_ev = item[:events].find do |ev|
+              ev_t = ev.is_a?(Hash) ? (ev['type'] || ev[:type]).to_s : ev.to_s
+              ev_t == target
+            end
+            next unless matched_ev
+
+            ord = if matched_ev.is_a?(Hash) && (matched_ev['when'] || matched_ev[:when])
+                    (matched_ev['when'] || matched_ev[:when]).to_i
+                  elsif t.respond_to?(:index) && t.index
+                    t.index.to_i + 1
+                  else
+                    1
+                  end
+            results << { train: t, ordinal: ord }
+          end
+          results
+        end
+
+        def event_close_companies_overridden?
+          return false unless @game.respond_to?(:event_close_companies!)
+
+          @game.method(:event_close_companies!).owner != Engine::Game::Base
+        rescue StandardError
+          true
+        end
+
+        def train_entries_for_depot_train(depot_train)
+          return [] unless depot_train
+
+          t_sym = depot_train.respond_to?(:sym) && depot_train.sym ? depot_train.sym.to_s : depot_train.name.to_s
+          matched = all_game_train_variants.select { |e| e[:sym] == t_sym }
+          if matched.empty?
+            ent = resolve_train_variant_entry(depot_train)
+            matched = [ent] if ent
+          end
+          matched
+        end
+
+        def format_ordinal_word(num)
+          n = num.to_i
+          return 'first' if n <= 1
+          return '2nd' if n == 2
+          return '3rd' if n == 3
+
+          "#{n}th"
+        end
+
+        # Computes a cached, bidirectional closure map between depot trains and open private companies.
+        # 1. Declarative phase-change Ability::Close(on_phase: P) resolved via Phase[:on].
+        # 2. Declarative standard `'close_companies'` / `'close_remaining_companies'` events.
+        # 3. Single detached-clone speculative probe for any non-standard train event (e.g.
+        #    `close_mountain_railways`, `close_concessions`, `phase_revenue`, `close_privates`,
+        #    `eva_closed`, `communist_takeover`, `nationalization`, etc.) or overridden
+        #    `event_close_companies!` (e.g. 1848, 1850, 18RoyalGorge), without mutating `@game`.
+        def private_closure_map
+          empty_map = { by_company_id: {}, by_train_slug: {} }
+          return empty_map unless @game
+
+          open_companies = open_game_companies
+          return empty_map if open_companies.empty?
+
+          cur_p_idx = current_phase_index
+          event_trains = pending_depot_trains_with_events
+          actions_len = @game.respond_to?(:raw_actions) ? Array(@game.raw_actions).size : 0
+          open_ids_sig = open_companies.map { |c| c.id.to_s }.join(',')
+          ev_sig = event_trains.map do |et|
+            t_id = et[:train].respond_to?(:id) ? et[:train].id.to_s : et[:train].name.to_s
+            ev_names = et[:events].map { |e| e.is_a?(Hash) ? (e['type'] || e[:type]).to_s : e.to_s }.join('+')
+            "#{t_id}:#{ev_names}"
+          end.join('|')
+
+          cache_key = [@game.object_id, actions_len, cur_p_idx, open_ids_sig, ev_sig]
+          cache = View::Game::Dashboard::RailcardHelper.closure_map_cache
+          return cache[:data] if cache[:key] == cache_key && cache[:data]
+
+          phases = game_phases
+          all_variants = all_game_train_variants
+          open_by_id = {}
+          open_companies.each { |c| open_by_id[c.id.to_s] = c }
+
+          by_company_id = {}
+          seen_per_company = {}
+          never_closes_ids = {}
+          future_phase_by_cid = {}
+
+          add_company_trigger = lambda do |cid, entries, reason, ordinal, phase_name = nil|
+            return unless open_by_id[cid]
+
+            valid_entries = Array(entries).compact.uniq { |e| e[:name] }
+            return if valid_entries.empty?
+
+            slugs = valid_entries.map { |e| train_dom_slug(e[:name]) }.reject(&:empty?).uniq.sort
+            return if slugs.empty?
+
+            seen_per_company[cid] ||= {}
+            dedup_key = "#{slugs.join(',')}|#{ordinal}"
+            return if seen_per_company[cid][dedup_key]
+
+            seen_per_company[cid][dedup_key] = true
+            by_company_id[cid] ||= []
+            by_company_id[cid] << {
+              train_entries: valid_entries,
+              train_slugs: slugs,
+              display_names: valid_entries.map { |e| e[:name] }.uniq,
+              reason: reason,
+              ordinal: ordinal,
+              phase_name: phase_name,
+            }
+          end
+
+          # Step 1: Declarative Ability::Close(on_phase: ...)
+          open_companies.each do |c|
+            cid = c.id.to_s
+            close_abs = company_close_abilities(c)
+            never_closes_ids[cid] = true if close_abs.any? { |ab| ab.on_phase.to_s == 'never' }
+            future_phase_by_cid[cid] = []
+
+            close_abs.each do |ab|
+              on_p = ab.on_phase
+              next if on_p.nil? || on_p.to_s.empty? || %w[never any].include?(on_p.to_s)
+
+              p_idx = phase_index_by_name(on_p)
+              next if p_idx.negative?
+              next if cur_p_idx >= 0 && p_idx <= cur_p_idx
+
+              future_phase_by_cid[cid] << p_idx
+              target_phase = phases[p_idx]
+              matched = all_variants.select { |e| phase_triggered_by_train?(target_phase, e) }
+              add_company_trigger.call(cid, matched, :phase_change, 1, target_phase[:name].to_s)
+            end
+          end
+
+          # Helper for standard Base#event_close_companies! declarative fallback
+          apply_standard_close_companies = lambda do |entries, ordinal|
+            post_p_idx = phase_index_after_buying_train(entries.first)
+            open_companies.each do |c|
+              cid = c.id.to_s
+              next if never_closes_ids[cid]
+              next if (future_phase_by_cid[cid] || []).any? { |f_idx| f_idx > post_p_idx }
+
+              add_company_trigger.call(cid, entries, :train_event, ordinal, nil)
+            end
+          end
+
+          # Determine if any pending train event requires a detached engine clone probe
+          cc_overridden = event_close_companies_overridden?
+          needs_clone_probe = event_trains.any? do |item|
+            item[:events].any? do |ev|
+              et = ev.is_a?(Hash) ? (ev['type'] || ev[:type]).to_s : ev.to_s
+              next false if et.empty?
+              next true if et == 'close_companies' && cc_overridden
+              next false if %w[close_companies close_remaining_companies].include?(et)
+
+              @game.respond_to?("event_#{et}!")
+            end
+          end
+
+          probe = nil
+          if needs_clone_probe && @game.respond_to?(:clone) && @game.respond_to?(:raw_actions)
+            begin
+              probe = @game.clone(Array(@game.raw_actions))
+            rescue StandardError
+              probe = nil
+            end
+          end
+
+          # Step 2: Process pending depot train events in chronological depot order
+          event_trains.each do |item|
+            t = item[:train]
+            entries = train_entries_for_depot_train(t)
+            next if entries.empty?
+
+            if probe && probe.respond_to?(:phase) && probe.phase
+              begin
+                p_list = probe.phase.phases || []
+                t_sym = t.respond_to?(:sym) ? t.sym.to_s : t.name.to_s
+                t_id = t.respond_to?(:id) ? t.id.to_s : nil
+                target_idx = p_list.index do |p|
+                  ons = Array(p[:on]).compact.map(&:to_s)
+                  ons.include?(t_sym) || (t_id && ons.include?(t_id))
+                end
+                if target_idx
+                  probe_cur_idx = p_list.index { |p| p[:name].to_s == probe.phase.name.to_s } || 0
+                  (target_idx - probe_cur_idx).times { probe.phase.next! } if target_idx > probe_cur_idx
+                end
+              rescue StandardError
+              end
+            end
+
+            item[:events].each do |ev|
+              ev_type = ev.is_a?(Hash) ? (ev['type'] || ev[:type]).to_s : ev.to_s
+              next if ev_type.empty?
+
+              ordinal = if ev.is_a?(Hash) && (ev['when'] || ev[:when])
+                          (ev['when'] || ev[:when]).to_i
+                        elsif t.respond_to?(:index) && t.index
+                          t.index.to_i + 1
+                        else
+                          1
+                        end
+
+              if ev_type == 'close_companies' && !cc_overridden
+                apply_standard_close_companies.call(entries, ordinal)
+                next
+              end
+
+              if ev_type == 'close_remaining_companies' && probe.nil?
+                open_companies.each do |c|
+                  add_company_trigger.call(c.id.to_s, entries, :train_event, ordinal, nil)
+                end
+                next
+              end
+
+              method_name = "event_#{ev_type}!"
+              if probe && probe.respond_to?(method_name)
+                open_before = probe.companies.reject(&:closed?).map { |c| c.id.to_s }
+                probed_ok = false
+                begin
+                  probe.send(method_name)
+                  probed_ok = true
+                rescue StandardError
+                  probed_ok = false
+                end
+
+                if probed_ok
+                  open_after = probe.companies.reject(&:closed?).map { |c| c.id.to_s }
+                  closed_ids = open_before - open_after
+                  post_p_idx = phase_index_after_buying_train(entries.first)
+                  closed_ids.each do |cid|
+                    if ev_type == 'close_companies'
+                      next if never_closes_ids[cid]
+                      next if (future_phase_by_cid[cid] || []).any? { |f_idx| f_idx > post_p_idx }
+                    end
+                    add_company_trigger.call(cid, entries, :train_event, ordinal, nil)
+                  end
+                elsif ev_type == 'close_companies'
+                  apply_standard_close_companies.call(entries, ordinal)
+                elsif ev_type == 'close_remaining_companies'
+                  open_companies.each do |c|
+                    add_company_trigger.call(c.id.to_s, entries, :train_event, ordinal, nil)
+                  end
+                end
+              elsif ev_type == 'close_companies'
+                apply_standard_close_companies.call(entries, ordinal)
+              end
+            end
+          end
+
+          # Step 3: Build symmetric reverse map train_slug -> [Company, ...]
+          by_train_slug = {}
+          by_company_id.each do |cid, triggers|
+            comp = open_by_id[cid]
+            next unless comp
+
+            triggers.flat_map { |tr| tr[:train_slugs] }.uniq.each do |t_slug|
+              by_train_slug[t_slug] ||= []
+              by_train_slug[t_slug] << comp unless by_train_slug[t_slug].include?(comp)
+            end
+          end
+
+          data = { by_company_id: by_company_id, by_train_slug: by_train_slug }
+          cache[:key] = cache_key
+          cache[:data] = data
+          data
+        end
+
+        def company_closure_triggers(company)
+          return [] unless company && @game
+          return [] if company.respond_to?(:closed?) && company.closed?
+
+          private_closure_map[:by_company_id][company.id.to_s] || []
+        end
+
+        def company_closed_by_train_slugs(company)
+          company_closure_triggers(company).flat_map { |t| t[:train_slugs] }.uniq
+        end
+
+        def company_closure_summary(company)
+          return nil unless company && @game
+          return nil if company.respond_to?(:closed?) && company.closed?
+
+          triggers = company_closure_triggers(company)
+          if triggers.empty?
+            close_abs = company_close_abilities(company)
+            return 'Never closes on train/phase events' if close_abs.any? { |ab| ab.on_phase.to_s == 'never' }
+
+            return nil
+          end
+
+          phrases = triggers.map do |tr|
+            ord = format_ordinal_word(tr[:ordinal])
+            names = tr[:display_names].join(' / ')
+            if tr[:reason] == :phase_change && tr[:phase_name] && !tr[:display_names].include?(tr[:phase_name])
+              "in Phase #{tr[:phase_name]} (when the #{ord} #{names} train is purchased)"
+            else
+              "when the #{ord} #{names} train is purchased"
+            end
+          end.uniq
+
+          "Closes #{phrases.join(' or ')}"
+        end
+
+        def train_closes_companies(train_or_name)
+          return [] unless train_or_name && @game
+
+          entry = resolve_train_variant_entry(train_or_name)
+          t_slug = train_dom_slug(entry ? entry[:name] : (train_or_name.respond_to?(:name) ? train_or_name.name : train_or_name.to_s))
+          return [] if t_slug.empty?
+
+          private_closure_map[:by_train_slug][t_slug] || []
+        end
+
+        def train_closes_private_slugs(train_or_name)
+          train_closes_companies(train_or_name).map { |c| company_dom_slug(c) }.reject(&:empty?).uniq
+        end
+
         def train_hover_text(train_or_name)
           return nil unless train_or_name && @game
 
@@ -1497,8 +1946,11 @@ module View
           notes = train_def ? (train_def['notes'] || train_def[:notes]) : nil
           lines << "Note: #{notes}" if notes && !notes.empty?
 
+          closes_privs = train_closes_companies(variant_entry || train || clean_name).map { |c| (c.respond_to?(:sym) && c.sym ? c.sym : c.name).to_s }.uniq
+
           lines << "Rusts: #{rusts_victims.join(', ')}" if rusts_victims.any?
           lines << "Obsoletes: #{obsoletes_victims.join(', ')}" if obsoletes_victims.any?
+          lines << "Closes privates: #{closes_privs.join(', ')}" if closes_privs.any?
           lines << "Obsoletes on: #{obsolete_on}" if obsolete_on
           if rusts_on
             rust_label = has_warranty ? "Rusts on: #{rusts_on} (Delayed by Warranty)" : "Rusts on: #{rusts_on}"
@@ -1898,6 +2350,25 @@ module View
                   'color: #92400e !important; ' +
                   'z-index: 99998 !important; ' +
                   '} ' +
+                  '@keyframes private-close-glow { ' +
+                  '0% { border-color: #7c3aed !important; box-shadow: 0 0 5px rgba(124, 58, 237, 0.75), inset 0 0 4px rgba(109, 40, 217, 0.35) !important; } ' +
+                  '50% { border-color: #6d28d9 !important; box-shadow: 0 0 12px rgba(139, 92, 246, 0.95), inset 0 0 7px rgba(91, 33, 182, 0.45) !important; } ' +
+                  '100% { border-color: #7c3aed !important; box-shadow: 0 0 5px rgba(124, 58, 237, 0.75), inset 0 0 4px rgba(109, 40, 217, 0.35) !important; } ' +
+                  '} ' +
+                  '#viz-master-frame .game-card.card-private.private-close-victim, #viz-master-frame .card-private.private-close-victim { ' +
+                  'animation: rust-corrode-shiver 0.22s infinite linear, private-close-glow 0.85s infinite ease-in-out !important; ' +
+                  'border: 2px solid #7c3aed !important; ' +
+                  'background-color: #f5f3ff !important; ' +
+                  'color: #4c1d95 !important; ' +
+                  'z-index: 9999 !important; ' +
+                  '} ' +
+                  '#viz-master-frame .card-train.train-close-trigger { ' +
+                  'animation: rust-corrode-shiver 0.22s infinite linear, private-close-glow 0.85s infinite ease-in-out !important; ' +
+                  'border: 2px solid #7c3aed !important; ' +
+                  'background-color: #f5f3ff !important; ' +
+                  'color: #4c1d95 !important; ' +
+                  'z-index: 99998 !important; ' +
+                  '} ' +
                   '#dash-fast-tooltip { ' +
                   'position: fixed; z-index: 2147483647; pointer-events: none; ' +
                   'max-width: 315px; min-width: 80px; ' +
@@ -1927,6 +2398,9 @@ module View
                   '#dash-fast-tooltip .dft-row-obs { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 5px; padding: 2px 6px; margin-top: 4px; } ' +
                   '#dash-fast-tooltip .dft-row-obs .dft-key { color: #fcd34d; } ' +
                   '#dash-fast-tooltip .dft-row-obs .dft-val { color: #fef3c7; font-weight: 700; } ' +
+                  '#dash-fast-tooltip .dft-row-close { background: rgba(139, 92, 246, 0.18); border: 1px solid rgba(167, 139, 250, 0.38); border-radius: 5px; padding: 2px 6px; margin-top: 4px; } ' +
+                  '#dash-fast-tooltip .dft-row-close .dft-key { color: #c4b5fd; } ' +
+                  '#dash-fast-tooltip .dft-row-close .dft-val { color: #ede9fe; font-weight: 700; } ' +
                   '#dash-fast-tooltip .dft-bullet { color: #cbd5e1; padding-left: 8px; margin-top: 2px; font-size: 11.5px; } ' +
                   '#dash-fast-tooltip .dft-line { color: #e2e8f0; margin-top: 2px; } ' +
                   '#viz-master-frame :has(> .stock-market-token-highlight), #viz-master-frame :has(.stock-market-token-highlight) { z-index: 99999 !important; }';
@@ -2004,7 +2478,11 @@ module View
 
               var clearRustHighlights = function() {
                 var root = document.getElementById('viz-master-frame') || document;
-                var classes = ['train-rust-victim', 'train-rust-trigger', 'train-obsolete-victim', 'train-obsolete-trigger'];
+                var classes = [
+                  'train-rust-victim', 'train-rust-trigger',
+                  'train-obsolete-victim', 'train-obsolete-trigger',
+                  'private-close-victim', 'train-close-trigger'
+                ];
                 for (var c = 0; c < classes.length; c++) {
                   var els = root.querySelectorAll('.' + classes[c]);
                   for (var i = 0; i < els.length; i++) {
@@ -2016,8 +2494,10 @@ module View
               document.addEventListener('mouseover', function(e) {
                 if (!e.target || !e.target.closest) return;
                 var trainCard = e.target.closest('#viz-master-frame .card-train');
-                if (!trainCard) {
-                  if (!e.target.closest('#viz-master-frame .train-rust-victim, #viz-master-frame .train-rust-trigger, #viz-master-frame .train-obsolete-victim, #viz-master-frame .train-obsolete-trigger')) {
+                var privateCard = !trainCard ? e.target.closest('#viz-master-frame .card-private') : null;
+
+                if (!trainCard && !privateCard) {
+                  if (!e.target.closest('#viz-master-frame .train-rust-victim, #viz-master-frame .train-rust-trigger, #viz-master-frame .train-obsolete-victim, #viz-master-frame .train-obsolete-trigger, #viz-master-frame .private-close-victim, #viz-master-frame .train-close-trigger')) {
                     clearRustHighlights();
                   }
                   return;
@@ -2026,55 +2506,85 @@ module View
                 clearRustHighlights();
                 var root = document.getElementById('viz-master-frame') || document;
 
-                var rustsThese = trainCard.getAttribute('data-rusts-these');
-                if (rustsThese) {
-                  var targetSlugs = rustsThese.split(',').filter(Boolean);
-                  for (var i = 0; i < targetSlugs.length; i++) {
-                    var matchingVictims = root.querySelectorAll('.card-train[data-train="' + targetSlugs[i] + '"]');
-                    for (var k = 0; k < matchingVictims.length; k++) {
-                      matchingVictims[k].classList.add('train-rust-victim');
-                    }
-                  }
-                }
-
-                var obsoletesThese = trainCard.getAttribute('data-obsoletes-these');
-                if (obsoletesThese) {
-                  var obsTargetSlugs = obsoletesThese.split(',').filter(Boolean);
-                  for (var oi = 0; oi < obsTargetSlugs.length; oi++) {
-                    var obsVictims = root.querySelectorAll('.card-train[data-train="' + obsTargetSlugs[oi] + '"]');
-                    for (var ok = 0; ok < obsVictims.length; ok++) {
-                      if (!obsVictims[ok].classList.contains('train-rust-victim')) {
-                        obsVictims[ok].classList.add('train-obsolete-victim');
+                if (trainCard) {
+                  var rustsThese = trainCard.getAttribute('data-rusts-these');
+                  if (rustsThese) {
+                    var targetSlugs = rustsThese.split(',').filter(Boolean);
+                    for (var i = 0; i < targetSlugs.length; i++) {
+                      var matchingVictims = root.querySelectorAll('.card-train[data-train="' + targetSlugs[i] + '"]');
+                      for (var k = 0; k < matchingVictims.length; k++) {
+                        matchingVictims[k].classList.add('train-rust-victim');
                       }
                     }
                   }
-                }
 
-                var rustedBy = trainCard.getAttribute('data-rusted-by');
-                if (rustedBy) {
-                  var triggerSlugs = rustedBy.split(',').filter(Boolean);
-                  for (var j = 0; j < triggerSlugs.length; j++) {
-                    var matchingTriggers = root.querySelectorAll(
-                      '#upcoming_trains .card-train[data-train="' + triggerSlugs[j] + '"], ' +
-                      '#bank .card-train[data-train="' + triggerSlugs[j] + '"]'
-                    );
-                    for (var m = 0; m < matchingTriggers.length; m++) {
-                      matchingTriggers[m].classList.add('train-rust-trigger');
+                  var obsoletesThese = trainCard.getAttribute('data-obsoletes-these');
+                  if (obsoletesThese) {
+                    var obsTargetSlugs = obsoletesThese.split(',').filter(Boolean);
+                    for (var oi = 0; oi < obsTargetSlugs.length; oi++) {
+                      var obsVictims = root.querySelectorAll('.card-train[data-train="' + obsTargetSlugs[oi] + '"]');
+                      for (var ok = 0; ok < obsVictims.length; ok++) {
+                        if (!obsVictims[ok].classList.contains('train-rust-victim')) {
+                          obsVictims[ok].classList.add('train-obsolete-victim');
+                        }
+                      }
                     }
                   }
-                }
 
-                var obsoletedBy = trainCard.getAttribute('data-obsoleted-by');
-                if (obsoletedBy) {
-                  var obsTriggerSlugs = obsoletedBy.split(',').filter(Boolean);
-                  for (var oj = 0; oj < obsTriggerSlugs.length; oj++) {
-                    var obsTriggers = root.querySelectorAll(
-                      '#upcoming_trains .card-train[data-train="' + obsTriggerSlugs[oj] + '"], ' +
-                      '#bank .card-train[data-train="' + obsTriggerSlugs[oj] + '"]'
-                    );
-                    for (var om = 0; om < obsTriggers.length; om++) {
-                      if (!obsTriggers[om].classList.contains('train-rust-trigger')) {
-                        obsTriggers[om].classList.add('train-obsolete-trigger');
+                  var closesPrivates = trainCard.getAttribute('data-closes-privates');
+                  if (closesPrivates) {
+                    var privSlugs = closesPrivates.split(',').filter(Boolean);
+                    for (var pi = 0; pi < privSlugs.length; pi++) {
+                      var matchingPrivs = root.querySelectorAll('.card-private[data-private="' + privSlugs[pi] + '"]');
+                      for (var pk = 0; pk < matchingPrivs.length; pk++) {
+                        matchingPrivs[pk].classList.add('private-close-victim');
+                      }
+                    }
+                  }
+
+                  var rustedBy = trainCard.getAttribute('data-rusted-by');
+                  if (rustedBy) {
+                    var triggerSlugs = rustedBy.split(',').filter(Boolean);
+                    for (var j = 0; j < triggerSlugs.length; j++) {
+                      var matchingTriggers = root.querySelectorAll(
+                        '#upcoming_trains .card-train[data-train="' + triggerSlugs[j] + '"], ' +
+                        '#bank .card-train[data-train="' + triggerSlugs[j] + '"], ' +
+                        '[id^="cmd_train_"].card-train[data-train="' + triggerSlugs[j] + '"]'
+                      );
+                      for (var m = 0; m < matchingTriggers.length; m++) {
+                        matchingTriggers[m].classList.add('train-rust-trigger');
+                      }
+                    }
+                  }
+
+                  var obsoletedBy = trainCard.getAttribute('data-obsoleted-by');
+                  if (obsoletedBy) {
+                    var obsTriggerSlugs = obsoletedBy.split(',').filter(Boolean);
+                    for (var oj = 0; oj < obsTriggerSlugs.length; oj++) {
+                      var obsTriggers = root.querySelectorAll(
+                        '#upcoming_trains .card-train[data-train="' + obsTriggerSlugs[oj] + '"], ' +
+                        '#bank .card-train[data-train="' + obsTriggerSlugs[oj] + '"], ' +
+                        '[id^="cmd_train_"].card-train[data-train="' + obsTriggerSlugs[oj] + '"]'
+                      );
+                      for (var om = 0; om < obsTriggers.length; om++) {
+                        if (!obsTriggers[om].classList.contains('train-rust-trigger')) {
+                          obsTriggers[om].classList.add('train-obsolete-trigger');
+                        }
+                      }
+                    }
+                  }
+                } else if (privateCard) {
+                  var closedByTrains = privateCard.getAttribute('data-closed-by-trains');
+                  if (closedByTrains) {
+                    var closeTrainSlugs = closedByTrains.split(',').filter(Boolean);
+                    for (var ci = 0; ci < closeTrainSlugs.length; ci++) {
+                      var closeTriggers = root.querySelectorAll(
+                        '#upcoming_trains .card-train[data-train="' + closeTrainSlugs[ci] + '"], ' +
+                        '#bank .card-train[data-train="' + closeTrainSlugs[ci] + '"], ' +
+                        '[id^="cmd_train_"].card-train[data-train="' + closeTrainSlugs[ci] + '"]'
+                      );
+                      for (var cm = 0; cm < closeTriggers.length; cm++) {
+                        closeTriggers[cm].classList.add('train-close-trigger');
                       }
                     }
                   }
@@ -2083,10 +2593,10 @@ module View
 
               document.addEventListener('mouseout', function(e) {
                 if (!e.target || !e.target.closest) return;
-                var trainCard = e.target.closest('#viz-master-frame .card-train');
-                if (trainCard) {
-                  var rel = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#viz-master-frame .card-train');
-                  if (rel !== trainCard) {
+                var relCard = e.target.closest('#viz-master-frame .card-train, #viz-master-frame .card-private');
+                if (relCard) {
+                  var rel = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#viz-master-frame .card-train, #viz-master-frame .card-private');
+                  if (rel !== relCard) {
                     clearRustHighlights();
                   }
                 }
@@ -2213,6 +2723,8 @@ module View
                       rowCls += ' dft-row-rust';
                     } else if (/^(Obsoletes|Obsoletes on|Obsoleted by|Phases out)$/i.test(key)) {
                       rowCls += ' dft-row-obs';
+                    } else if (/^(Closes|Closes privates)$/i.test(key)) {
+                      rowCls += ' dft-row-close';
                     }
                     row.className = rowCls;
 
@@ -2737,13 +3249,14 @@ module View
           end
 
           company_title = nil
-          if is_private && !has_tooltip
+          comp_target = nil
+          if is_private
             comp_target = if entity && entity.respond_to?(:company?) && entity.company?
                             entity
                           elsif resolved_entity && resolved_entity.respond_to?(:company?) && resolved_entity.company?
                             resolved_entity
                           end
-            company_title = company_hover_text(comp_target) if comp_target
+            company_title = company_hover_text(comp_target) if comp_target && !has_tooltip
           end
 
           hover_title = train_title || (company_title unless has_tooltip)
@@ -2792,6 +3305,15 @@ module View
 
             o_by = train_obsoleted_by_slugs(train_target)
             card_props[:attrs]['data-obsoleted-by'] = o_by.join(',') unless o_by.empty?
+
+            c_privs = train_closes_private_slugs(train_target)
+            card_props[:attrs]['data-closes-privates'] = c_privs.join(',') unless c_privs.empty?
+          elsif is_private && comp_target
+            p_slug = company_dom_slug(comp_target)
+            card_props[:attrs]['data-private'] = p_slug unless p_slug.empty?
+
+            closed_by = company_closed_by_train_slugs(comp_target)
+            card_props[:attrs]['data-closed-by-trains'] = closed_by.join(',') unless closed_by.empty?
           end
           card_props[:on] = { click: click_handler } if is_clickable
 
