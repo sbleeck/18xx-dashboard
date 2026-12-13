@@ -6,6 +6,7 @@ require 'view/game/actionable'
 require 'lib/settings'
 require 'lib/storage'
 require 'view/game/dashboard/railcard_helper'
+require 'view/game/dashboard/dashboard_route_controller'
 
 module View
   module Game
@@ -14,6 +15,7 @@ module View
         include Actionable
         include Lib::Settings
         include View::Game::Dashboard::RailcardHelper
+        include View::Game::Dashboard::DashboardRouteController
 
         FONT_MONEY = '"Courier New", Courier, monospace'
         COLOR_MONEY = '#4c1d95'
@@ -182,7 +184,7 @@ module View
 
             card_classes = %w[game-card action-buy]
             card_classes << 'clickable' if selected
-            train_badge = render_railcard(train.name, card_classes, card_click)
+            train_badge = render_railcard(train.name, card_classes, card_click, entity: train)
 
             h(:div, {
                 style: {
@@ -254,56 +256,48 @@ module View
           trigger_auto = lambda {
             store(:cmd_router_running, true)
             update
-            lambda {
-              `setTimeout(function() {`
-              begin
-                flash_cb = lambda do |msg|
-                  store(:flash_opts, { message: msg }, skip: false)
+
+            p_setting = setting_for(:path_timeout).to_i
+            r_setting = setting_for(:route_timeout).to_i
+            p_budget = p_setting.positive? ? [p_setting, DashboardRouteController::DEFAULT_PATH_TIMEOUT_S].min : DashboardRouteController::DEFAULT_PATH_TIMEOUT_S
+            r_budget = r_setting.positive? ? [r_setting, DashboardRouteController::DEFAULT_ROUTE_TIMEOUT_S].min : DashboardRouteController::DEFAULT_ROUTE_TIMEOUT_S
+
+            start_safe_auto_route(
+              entity,
+              force_recompute: true,
+              path_timeout: p_budget,
+              route_timeout: r_budget,
+              on_progress: lambda do |result|
+                prog_routes = ensure_manual_routes_for(entity, result[:routes])
+                prog_rev = result[:revenue].to_i
+                store(:routes, prog_routes, skip: true)
+                store(:selected_route, prog_routes.first, skip: true)
+                Lib::Storage["rev_override_#{entity&.id}"] = prog_rev
+                Lib::Storage["last_base_rev_#{entity&.id}"] = prog_rev
+                update
+              end,
+              on_complete: lambda do |result|
+                final_routes = ensure_manual_routes_for(entity, result[:routes])
+                final_rev = result[:revenue].to_i
+                store(:routes, final_routes, skip: true)
+                store(:selected_route, final_routes.first, skip: true)
+
+                Lib::Storage["rev_override_#{entity&.id}"] = final_rev
+                Lib::Storage["last_base_rev_#{entity&.id}"] = final_rev
+
+                if result[:timed_out] || result[:error]
+                  msg = if Array(result[:routes]).any?
+                          "Route calculation timed out after 10 seconds. Showing best valid routes found (may not be optimal) — adjust manually if needed."
+                        else
+                          "Route calculation timed out after 10 seconds with no valid routes found. Please build routes manually."
+                        end
+                  store(:flash_opts, { message: msg }, skip: true)
                 end
-                router = Engine::AutoRouter.new(@game, flash_cb)
-                # // --- DELETE --- router_entity = @game.current_entity || entity
-                # // --- START FIX ---
-                router_entity = entity
-                # // --- END FIX ---
-                p_timeout = setting_for(:path_timeout).to_i
-                p_timeout = 10_000 if p_timeout.zero?
-                r_timeout = setting_for(:route_timeout).to_i
-                r_timeout = 10_000 if r_timeout.zero?
 
-                @routes.each(&:reset!) if @routes&.any?
-                @game.reset_adjustable_trains!(entity, @routes) if @game.respond_to?(:reset_adjustable_trains!)
-
-                router.compute(
-                  router_entity,
-                  routes: [],
-                  path_timeout: p_timeout,
-                  route_timeout: r_timeout,
-                  callback: lambda do |computed_routes|
-                    routes_list = computed_routes || []
-                    store(:routes, routes_list, skip: true)
-                    store(:selected_route, routes_list.first, skip: true)
-
-                    auto_rev = 0
-                    routes_list.each do |r|
-                      auto_rev += r.revenue if r.chains.any?
-                    rescue Engine::GameError, StandardError
-                    end
-
-                    storage_key = "rev_override_#{entity&.id}"
-                    last_base_key = "last_base_rev_#{entity&.id}"
-                    Lib::Storage[storage_key] = auto_rev
-                    Lib::Storage[last_base_key] = auto_rev
-
-                    store(:cmd_router_running, false)
-                    update
-                  end
-                )
-              rescue StandardError
                 store(:cmd_router_running, false)
                 update
               end
-              `}, 50);`
-            }.call
+            )
           }
 
           base_revenue = 0
@@ -316,15 +310,23 @@ module View
           formatted_rev = @game.respond_to?(:format_revenue_currency) ? @game.format_revenue_currency(current_revenue) : @game.format_currency(current_revenue)
 
           submit_and_close = lambda {
+            DashboardRouteController.cancel_active_run!
             routes_to_submit = active_routes
+            check = validate_route_combination(routes_to_submit, entity)
+            unless check[:valid]
+              store(:flash_opts, { message: "Cannot submit invalid routes: #{check[:error]}" }, skip: false)
+              update
+              next
+            end
+
+            valid_routes = check[:routes]
             process_action(Engine::Action::RunRoutes.new(
               entity,
-              routes: routes_to_submit,
-              extra_revenue: @game.extra_revenue(entity, routes_to_submit) + (current_revenue - base_revenue)
+              routes: valid_routes,
+              extra_revenue: @game.extra_revenue(entity, valid_routes) + (current_revenue - base_revenue),
+              subsidy: check[:subsidy],
             ))
-            # // --- START FIX ---
             store(:routes, [], skip: true)
-            # // --- END FIX ---
             store(:selected_route, nil, skip: true)
             store(:show_manual_routes, false)
             Lib::Storage['cmd_manual_routes'] = false
@@ -332,10 +334,7 @@ module View
           }
 
           close_manual = lambda {
-            # // --- START FIX ---
-            store(:routes, [], skip: true)
-            # // --- END FIX ---
-            store(:selected_route, nil, skip: true)
+            DashboardRouteController.cancel_active_run!
             store(:show_manual_routes, false)
             Lib::Storage['cmd_manual_routes'] = false
             update

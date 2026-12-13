@@ -900,33 +900,93 @@ module View
             }, [card_container])
         end
 
-        TRAIN_QUIRKS = {
-          # 1849 Gauge & Express Quirks
-          '1849_4h' => 'Standard/dual gauge = 1 edge; narrow gauge = 2 edges.',
-          '1849_6h' => 'Standard/dual gauge = 1 edge; narrow gauge = 2 edges.',
-          '1849_8h' => 'Standard/dual gauge = 1 edge; narrow gauge = 2 edges.',
-          '1849_10h' => 'Standard/dual gauge = 1 edge; narrow gauge = 2 edges.',
-          '1849_12h' => 'Standard/dual gauge = 1 edge; narrow gauge = 2 edges.',
-          '1849_16h' => 'Standard/dual gauge = 1 edge; narrow gauge = 2 edges.',
-          '1849_r6h' => 'Restricted gauge: Narrow gauge = 1 edge; standard gauge = 2 edges.',
-          '1849_e' => 'Standard gauge only (no narrow); 2x revenue on B14, C5, H12, M13.',
-
-          # 1835 Plus-Train Quirks
-          '1835_2p2' => 'Towns count toward the +2 limit and pay revenue.',
-          '1835_3p3' => 'Towns count toward the +3 limit and pay revenue.',
-          '1835_4p4' => 'Towns count toward the +4 limit and pay revenue.',
-          '1835_5p5' => 'Towns count toward the +5 limit and pay revenue.',
-          '1835_6p6' => 'Towns count toward the +6 limit and pay revenue.',
-
-          # 18USA Quirks
-          '18usa_p' => 'Pullman car: Attaches to another train; increases passenger revenue without adding stops.',
-        }.freeze
-
         def game_id_str
           return @game.title.to_s.downcase if @game.respond_to?(:title) && @game.title
 
           mod = @game.class.name.split('::')[2]
           mod ? mod.sub(/^G/, '').downcase : ''
+        end
+
+        def game_fs_key
+          return '' unless @game
+          return @railcard_game_fs_key if defined?(@railcard_game_fs_key) && @railcard_game_fs_key_game_id == @game.object_id
+
+          @railcard_game_fs_key_game_id = @game.object_id
+          key = if @game.class.respond_to?(:meta) && @game.class.meta.respond_to?(:fs_name) && @game.class.meta.fs_name
+                  @game.class.meta.fs_name.to_s.sub(/^g_/, '')
+                elsif @game.respond_to?(:meta) && @game.meta.respond_to?(:fs_name) && @game.meta.fs_name
+                  @game.meta.fs_name.to_s.sub(/^g_/, '')
+                else
+                  mod = @game.class.name.to_s.split('::')[2]
+                  if mod
+                    mod.sub(/^G/, '')
+                       .gsub(/([A-Z\d]+)([A-Z][a-z])/, '\1_\2')
+                       .gsub(/([a-z\d])([A-Z])/, '\1_\2')
+                       .downcase
+                  else
+                    game_id_str.tr(' -', '__')
+                  end
+                end
+          @railcard_game_fs_key = key
+        end
+
+        def curated_game_trains
+          return {} unless @game
+          return @railcard_curated_trains if defined?(@railcard_curated_trains) && @railcard_curated_trains_game_id == @game.object_id
+
+          @railcard_curated_trains_game_id = @game.object_id
+          store = (Engine::TRAINS_DATA if defined?(Engine::TRAINS_DATA)) || {}
+          games_map = store['games'] || store[:games] || {}
+          return @railcard_curated_trains = {} unless games_map.is_a?(Hash) && !games_map.empty?
+
+          resolved = {}
+          chain = []
+          visited = {}
+          cur_key = game_fs_key
+          while cur_key && !cur_key.empty? && !visited[cur_key]
+            visited[cur_key] = true
+            cfg = games_map[cur_key] || games_map[cur_key.to_sym]
+            break unless cfg.is_a?(Hash)
+
+            chain.unshift(cfg)
+            cur_key = (cfg['inherits'] || cfg[:inherits]).to_s
+          end
+
+          chain.each do |cfg|
+            trains_hash = cfg['trains'] || cfg[:trains]
+            next unless trains_hash.is_a?(Hash)
+
+            trains_hash.each do |t_name, t_data|
+              resolved[t_name.to_s] = t_data if t_data.is_a?(Hash)
+            end
+          end
+
+          @railcard_curated_trains = resolved
+        end
+
+        def curated_train_entry(train_name)
+          table = curated_game_trains
+          return nil if table.empty? || train_name.nil?
+
+          raw = train_name.to_s.tr('()', '').strip
+          return nil if raw.empty?
+
+          return table[raw] if table.key?(raw)
+
+          table.each do |k, v|
+            return v if k.casecmp?(raw)
+          end
+
+          clean = raw.sub(/\*+$/, '').strip
+          if clean != raw
+            return table[clean] if table.key?(clean)
+
+            table.each do |k, v|
+              return v if k.casecmp?(clean)
+            end
+          end
+
+          nil
         end
 
         def resolve_train_entity(train_or_name)
@@ -1775,6 +1835,232 @@ module View
           train_closes_companies(train_or_name).map { |c| company_dom_slug(c) }.reject(&:empty?).uniq
         end
 
+        def game_has_narrow_gauge_trains?
+          return @railcard_has_narrow_gauge if defined?(@railcard_has_narrow_gauge) && @railcard_narrow_game_id == @game.object_id
+
+          @railcard_narrow_game_id = @game.object_id
+          @railcard_has_narrow_gauge = all_game_train_variants.any? do |e|
+            tr = e[:train]
+            tr && tr.respond_to?(:track_type) && tr.track_type.to_s == 'narrow'
+          end
+        end
+
+        def format_distance_node_label(nodes, plural = true)
+          sorted = Array(nodes).map(&:to_s).sort
+          case sorted
+          when %w[city offboard town], %w[city halt offboard town]
+            plural ? 'stops' : 'stop'
+          when %w[city offboard]
+            plural ? 'cities/off-boards' : 'city/off-board'
+          when %w[city offboard pass]
+            plural ? 'cities/off-boards/passes' : 'city/off-board/pass'
+          when %w[city town]
+            plural ? 'cities/towns' : 'city/town'
+          when %w[city]
+            plural ? 'cities' : 'city'
+          when %w[offboard]
+            plural ? 'off-boards' : 'off-board'
+          when %w[town]
+            plural ? 'towns' : 'town'
+          when %w[halt town]
+            plural ? 'towns/halts' : 'town/halt'
+          when %w[pass town]
+            plural ? 'towns/passes' : 'town/pass'
+          when %w[grain_elevator]
+            plural ? 'grain elevators' : 'grain elevator'
+          else
+            sorted.map { |n| n.tr('_', ' ') }.join('/')
+          end
+        end
+
+        def format_train_distance(distance, train: nil)
+          return nil if distance.nil?
+
+          if distance.is_a?(Array)
+            primary_parts = []
+            secondary_parts = []
+            skip_parts = []
+
+            distance.each do |spec|
+              next unless spec.is_a?(Hash)
+
+              nodes = Array(spec['nodes'] || spec[:nodes]).map(&:to_s)
+              pay = (spec['pay'] || spec[:pay]).to_i
+              visit = (spec['visit'] || spec[:visit] || pay).to_i
+              mult = spec['multiplier'] || spec[:multiplier]
+              mult_num = mult.nil? ? nil : mult.to_i
+              mult_tag = mult_num && mult_num > 1 ? " (#{mult_num}×)" : ''
+
+              is_primary = nodes.include?('city') || nodes.include?('offboard') || nodes.include?('grain_elevator')
+
+              if pay.zero? || (!mult_num.nil? && mult_num.zero?)
+                label = format_distance_node_label(nodes, true)
+                skip_parts << (visit >= 99 ? "skips #{label}" : "passes #{visit} #{label} (no revenue)")
+              elsif pay >= 99 && visit >= 99
+                label = format_distance_node_label(nodes, true)
+                if is_primary
+                  primary_parts << "Unlimited #{label}#{mult_tag}"
+                else
+                  secondary_parts << "all #{label}#{mult_tag}"
+                end
+              elsif visit >= 99
+                label = format_distance_node_label(nodes, pay != 1)
+                clause = "scores best #{pay} #{label}#{mult_tag}"
+                if is_primary
+                  primary_parts << "#{clause} (unlimited visits)"
+                else
+                  secondary_parts << "up to #{pay} #{label}#{mult_tag} (may skip extra)"
+                end
+              elsif visit > pay
+                label = format_distance_node_label(nodes, true)
+                clause = "visits up to #{visit} #{label}, scores best #{pay}#{mult_tag}"
+                if is_primary
+                  primary_parts << clause
+                else
+                  secondary_parts << clause
+                end
+              else
+                label = format_distance_node_label(nodes, pay != 1)
+                clause = "up to #{pay} #{label}#{mult_tag}"
+                if is_primary
+                  primary_parts << clause
+                else
+                  secondary_parts << clause
+                end
+              end
+            end
+
+            main_parts = primary_parts + secondary_parts
+            text = main_parts.join(' + ')
+            text = text[0].upcase + text[1..-1] if !text.empty? && text[0] =~ /[a-z]/
+            if skip_parts.any?
+              skip_str = skip_parts.uniq.join('; ')
+              text = text.empty? ? (skip_str[0].upcase + skip_str[1..-1]) : "#{text} (#{skip_str})"
+            end
+            return text.empty? ? nil : text
+          end
+
+          dist_i = distance.is_a?(Numeric) ? distance.to_i : (distance.to_s =~ /\A\d+\z/ ? distance.to_i : nil)
+          return nil unless dist_i
+
+          if dist_i.zero?
+            return 'Auxiliary car (attaches to another train)'
+          end
+
+          if dist_i >= 99
+            if train && train.respond_to?(:variants) && train.variants.is_a?(Hash) && train.variants.size > 1 &&
+               train.name.to_s == train.sym.to_s
+              other_vars = train.variants.keys.reject { |vk| vk.to_s == train.name.to_s }
+              return "Multi-variant card (#{other_vars.join(', ')})" unless other_vars.empty?
+            end
+            return 'Unlimited revenue stops'
+          end
+
+          is_hex_edge = if @game.respond_to?(:hex_train?) && train
+                          begin
+                            @game.hex_train?(train)
+                          rescue StandardError
+                            false
+                          end
+                        elsif @game.respond_to?(:hex_edge_cost)
+                          true
+                        else
+                          false
+                        end
+
+          if is_hex_edge
+            "Up to #{dist_i} hex #{dist_i == 1 ? 'edge' : 'edges'}"
+          else
+            "Up to #{dist_i} revenue #{dist_i == 1 ? 'stop' : 'stops'}"
+          end
+        end
+
+        def format_train_discounts(discount)
+          return nil unless discount.is_a?(Hash) && !discount.empty?
+
+          grouped = {}
+          discount.each do |from_name, amt|
+            next unless amt
+
+            grouped[amt] ||= []
+            grouped[amt] << from_name.to_s
+          end
+          return nil if grouped.empty?
+
+          grouped.map do |amt, names|
+            "#{names.join('/')} → #{@game.format_currency(amt)} off"
+          end.join('; ')
+        end
+
+        def format_train_events(train, has_private_closures: false)
+          return nil unless train && train.respond_to?(:events) && train.events.is_a?(Array) && !train.events.empty?
+
+          events_text = @game.class.const_defined?(:EVENTS_TEXT) ? @game.class::EVENTS_TEXT : {}
+          labels = []
+          train.events.each do |ev|
+            ev_type = (ev.is_a?(Hash) ? (ev['type'] || ev[:type]) : ev).to_s
+            next if ev_type.empty?
+            next if has_private_closures && %w[close_companies close_mountain_railways].include?(ev_type)
+
+            info = events_text[ev_type] || events_text[ev_type.to_sym]
+            label = if info.is_a?(Array) && !info.empty?
+                      info[0].to_s.strip
+                    else
+                      ev_type.tr('_', ' ').split.map(&:capitalize).join(' ')
+                    end
+            labels << label unless label.empty? || labels.include?(label)
+          end
+          labels.empty? ? nil : labels.join('; ')
+        end
+
+        def format_phase_train_limit(limit)
+          if limit.is_a?(Hash)
+            limit.map { |k, v| "#{k} #{v}" }.join('/')
+          else
+            limit.to_s
+          end
+        end
+
+        def format_train_phase_unlocks(train_name, train_sym)
+          return nil unless @game.respond_to?(:phase) && @game.phase.respond_to?(:phases)
+
+          phases = @game.phase.phases
+          return nil unless phases.is_a?(Array) && phases.size > 1
+
+          triggers = [train_name.to_s, train_sym.to_s].reject(&:empty?).uniq
+          matching_idx = phases.each_with_index.select do |p, idx|
+            next false if idx.zero?
+
+            on_vals = Array(p[:on]).compact.map(&:to_s)
+            !(on_vals & triggers).empty?
+          end.last
+          return nil unless matching_idx
+
+          phase, idx = matching_idx
+          prev = phases[idx - 1]
+          changes = []
+
+          new_tiles = Array(phase[:tiles]).map(&:to_s) - Array(prev[:tiles]).map(&:to_s)
+          if new_tiles.any?
+            changes << "#{new_tiles.map(&:capitalize).join('/')} tiles"
+          end
+
+          if phase[:operating_rounds] && phase[:operating_rounds] != prev[:operating_rounds]
+            or_n = phase[:operating_rounds].to_i
+            changes << "#{or_n} #{or_n == 1 ? 'OR' : 'ORs'}"
+          end
+
+          if phase[:train_limit] && phase[:train_limit] != prev[:train_limit]
+            changes << "train limit #{format_phase_train_limit(phase[:train_limit])}"
+          end
+
+          return nil if changes.empty?
+
+          "Phase #{phase[:name]}: #{changes.join(', ')}"
+        rescue StandardError
+          nil
+        end
+
         def train_hover_text(train_or_name)
           return nil unless train_or_name && @game
 
@@ -1786,6 +2072,14 @@ module View
             raw_name = train.name.to_s
           else
             raw_name = train_or_name.to_s.tr('()', '').strip
+          end
+
+          return nil if raw_name.empty?
+
+          variant_entry = resolve_train_variant_entry(train || raw_name)
+          if train.nil? && variant_entry && variant_entry[:train]
+            train = variant_entry[:train]
+          elsif train.nil?
             if @game.respond_to?(:depot) && @game.depot.respond_to?(:trains)
               train = @game.depot.trains.find { |t| t.name == raw_name }
             end
@@ -1794,234 +2088,150 @@ module View
             end
           end
 
-          return nil if raw_name.empty?
-
           clean_name = raw_name.tr('()', '').strip
-          has_warranty = clean_name.end_with?('*')
-          clean_code = clean_name.sub(/\*+$/, '').strip
-          slug = clean_code.downcase.tr('+/ ', 'p__').gsub(/[^a-z0-9_]/, '')
+          train_sym = if variant_entry && variant_entry[:sym]
+                        variant_entry[:sym].to_s
+                      elsif train.respond_to?(:sym) && train.sym
+                        train.sym.to_s
+                      else
+                        clean_name
+                      end
 
-          gid = game_id_str
+          is_obsolete = train.respond_to?(:obsolete) && train&.obsolete
+          cache_key = "#{@game.object_id}::#{train_sym}::#{clean_name}::#{train&.price}::#{is_obsolete ? 1 : 0}::#{@game.respond_to?(:phase) ? @game.phase&.name : ''}"
+          @railcard_train_hover_cache ||= {}
+          @railcard_train_hover_cache.clear if @railcard_train_hover_cache.size > 400
+          return @railcard_train_hover_cache[cache_key] if @railcard_train_hover_cache.key?(cache_key)
 
-          # 1. Agnostic lookup from compiled in-memory data store
-          store = (Engine::TRAINS_DATA if defined?(Engine::TRAINS_DATA)) || {}
-          direct_key = "#{gid}_#{slug}"
-          train_def = store[direct_key] || store[direct_key.to_sym]
-          parent_name = train_def ? (train_def['parent_name'] || train_def[:parent_name]) : nil
+          curated = curated_train_entry(clean_name)
 
-          # 2. Generic scan for nested variants if not keyed directly
-          if !train_def && !store.empty?
-            store.each_value do |entry|
-              entry_gid = (entry['game_id'] || entry[:game_id]).to_s.downcase
-              next unless entry_gid == gid.downcase
-
-              entry_name = (entry['name'] || entry[:name]).to_s
-              if entry_name.casecmp?(clean_code)
-                train_def = entry
-                break
-              end
-
-              variants = entry['variants'] || entry[:variants]
-              if variants.is_a?(Hash)
-                variants.each do |v_key, v_def|
-                  v_name = (v_def['name'] || v_def[:name] || v_key).to_s
-                  next unless v_name.casecmp?(clean_code) || v_key.to_s.casecmp?(clean_code)
-
-                  train_def = entry.merge(v_def)
-                  parent_name = entry_name
-                  break
-                end
-              end
-              break if train_def
-            end
-          end
-
-          # 3. Fallback to engine TRAINS array if missing from JSON
-          if !train_def && @game.class.const_defined?(:TRAINS)
-            raw_trains = @game.class::TRAINS
-            train_def = raw_trains.find { |td| [clean_code, raw_name].include?(td[:name].to_s) } if raw_trains.is_a?(Array)
-          end
-
-          price = if train
-                    train.price
-                  elsif train_def
-                    train_def['price'] || train_def[:price]
-                  end
-
-          distance = if train
-                       train.distance
-                     elsif train_def
-                       train_def['distance'] || train_def[:distance]
-                     end
-
-          variant_entry = resolve_train_variant_entry(train || clean_name)
+          price = train.respond_to?(:price) ? train.price : nil
+          distance = train.respond_to?(:distance) ? train.distance : nil
 
           raw_rusts_on = if variant_entry && !variant_entry[:rusts_on].empty?
                            variant_entry[:rusts_on]
                          elsif train && train.respond_to?(:rusts_on) && train.rusts_on
                            Array(train.rusts_on)
-                         elsif train_def
-                           Array(train_def['rusts_on'] || train_def[:rusts_on] || train_def['rusts_on_id'] || train_def[:rusts_on_id])
                          else
                            []
                          end
-          rusts_on_list = raw_rusts_on.compact.map { |v| v.to_s.sub(/^#{Regexp.escape(gid)}_/i, '').strip }.reject(&:empty?).uniq
+          rusts_on_list = raw_rusts_on.compact.map(&:to_s).map(&:strip).reject(&:empty?).uniq
           rusts_on = rusts_on_list.empty? ? nil : rusts_on_list.join(', ')
 
           raw_obsolete_on = if variant_entry && !variant_entry[:obsolete_on].empty?
                               variant_entry[:obsolete_on]
                             elsif train && train.respond_to?(:obsolete_on) && train.obsolete_on
                               Array(train.obsolete_on)
-                            elsif train_def
-                              Array(train_def['obsolete_on'] || train_def[:obsolete_on] || train_def['obsolete_on_id'] || train_def[:obsolete_on_id])
                             else
                               []
                             end
-          obsolete_on_list = raw_obsolete_on.compact.map { |v| v.to_s.sub(/^#{Regexp.escape(gid)}_/i, '').strip }.reject(&:empty?).uniq
+          obsolete_on_list = raw_obsolete_on.compact.map(&:to_s).map(&:strip).reject(&:empty?).uniq
           obsolete_on = obsolete_on_list.empty? ? nil : obsolete_on_list.join(', ')
 
-          available_on = if train.respond_to?(:available_on)
-                           train.available_on
-                         elsif train_def
-                           train_def['available_on'] || train_def[:available_on] || train_def['available_on_id'] || train_def[:available_on_id]
-                         end
-          available_on = Array(available_on).compact.map { |v| v.to_s.sub(/^#{Regexp.escape(gid)}_/i, '').strip }.reject(&:empty?).join(', ')
+          available_on = train.respond_to?(:available_on) ? train.available_on : nil
+          available_on = Array(available_on).compact.map(&:to_s).map(&:strip).reject(&:empty?).join(', ')
           available_on = nil if available_on.empty?
 
           rusts_victims = train_rusts_entries(variant_entry || train || clean_name).map { |e| e[:name] }.uniq
           obsoletes_victims = train_obsoletes_entries(variant_entry || train || clean_name).map { |e| e[:name] }.uniq
+          closes_privs = train_closes_companies(variant_entry || train || clean_name).map { |c| (c.respond_to?(:sym) && c.sym ? c.sym : c.name).to_s }.uniq
 
-          is_obsolete = train.respond_to?(:obsolete) && train&.obsolete
+          has_warranty = clean_name.end_with?('*')
 
           lines = []
 
-          cost_str = price&.positive? ? " (#{@game.format_currency(price)})" : ''
+          # 1. Header: Train name, parent band (for variants), live price, obsolete tag
+          cost_str = price&.positive? ? @game.format_currency(price) : nil
           status_tag = is_obsolete ? ' [Obsolete]' : ''
-          parent_tag = parent_name && parent_name.to_s != clean_name.to_s ? " (Band #{parent_name}#{cost_str})" : cost_str
+          parent_tag = if train_sym != clean_name && !train_sym.empty?
+                         cost_str ? " (Band #{train_sym}, #{cost_str})" : " (Band #{train_sym})"
+                       elsif cost_str
+                         " (#{cost_str})"
+                       else
+                         ''
+                       end
           lines << "#{clean_name} Train#{parent_tag}#{status_tag}"
 
           if has_warranty
-            lines << 'Status: Warrantied (Immune to rust; consumes 1 warranty token/OR)'
+            lines << 'Status: Warrantied'
           elsif rusts_on.nil? && obsolete_on.nil? && !is_obsolete
             lines << 'Status: Permanent'
           end
 
-          permit = train_def ? (train_def['permit_required'] || train_def[:permit_required]) : nil
-          lines << "Permit: Requires #{permit} Permit" if permit
+          # 2. Operational rules (curated permit + summary or engine-derived distance + curated rules)
+          permit = curated ? (curated['permit'] || curated[:permit]) : nil
+          lines << "Permit: #{permit}" if permit && !permit.to_s.empty?
 
-          summary = train_def ? (train_def['summary'] || train_def[:summary]) : nil
-          if summary
+          summary = curated ? (curated['summary'] || curated[:summary]) : nil
+          if summary && !summary.to_s.empty?
             lines << "Route: #{summary}"
           else
-            dist_str = distance.to_s.strip
-            hex_based = clean_name.end_with?('H') || @game.respond_to?(:hex_edge_cost)
+            dist_line = format_train_distance(distance, train: train)
+            lines << "Route: #{dist_line}" if dist_line
+          end
 
-            if dist_str == '999' || %w[D 2D 3D 4D].include?(clean_name.upcase)
-              lines << 'Route: Unlimited revenue stops (Diesel)'
-            elsif clean_name.upcase == 'E' && (dist_str == '99' || dist_str.empty?)
-              lines << 'Route: Unlimited route distance (Express)'
-            elsif dist_str == '0' || clean_name.upcase == 'P'
-              lines << 'Route: Auxiliary car (attaches to train for bonus revenue)'
-            elsif hex_based
-              count = clean_name.gsub(/[^0-9]/, '')
-              count = dist_str if count.empty? && dist_str =~ /^\d+$/
-              lines << "Route: Up to #{count} hex edges"
-            elsif clean_name.include?('+') || dist_str.include?('plus_train_distance')
-              m = dist_str.match(/plus_train_distance\((\d+)\)/)
-              val = m ? m[1] : clean_name.split('+').first
-              lines << "Route: Up to #{val} major stops and #{val} towns"
-            elsif distance.is_a?(Array)
-              pay_counts = distance.map { |node| node['pay'] || node[:pay] }.compact
-              lines << (pay_counts.any? ? "Route: Up to #{pay_counts.max} revenue stops" : 'Route: Special stop restrictions')
-            elsif /^\d+$/.match?(dist_str)
-              lines << "Route: Up to #{dist_str} revenue stops"
-            elsif /^\d+$/.match?(clean_name)
-              lines << "Route: Up to #{clean_name} revenue stops"
+          curated_rules = curated ? (curated['rules'] || curated[:rules]) : nil
+          curated_text_blob = [summary, *Array(curated_rules)].compact.join(' ').downcase
+
+          if train && train.respond_to?(:track_type) && train.track_type &&
+             !curated_text_blob.include?('gauge')
+            tt = train.track_type.to_s
+            if tt == 'narrow'
+              lines << 'Gauge: Narrow gauge only'
+            elsif tt == 'broad' && game_has_narrow_gauge_trains?
+              lines << 'Gauge: Broad gauge only'
             end
           end
 
-          rules = train_def ? (train_def['rules'] || train_def[:rules]) : nil
-          rules.each { |r| lines << "• #{r}" } if rules.is_a?(Array)
+          if train && train.respond_to?(:no_local) && train.no_local && !curated_text_blob.include?('local')
+            lines << 'Restriction: Cannot run a 1-stop local route'
+          end
 
-          notes = train_def ? (train_def['notes'] || train_def[:notes]) : nil
-          lines << "Note: #{notes}" if notes && !notes.empty?
+          if train && train.respond_to?(:requires_token) && train.requires_token == false
+            lines << 'Special: Does not require a company token'
+          end
 
-          closes_privs = train_closes_companies(variant_entry || train || clean_name).map { |c| (c.respond_to?(:sym) && c.sym ? c.sym : c.name).to_s }.uniq
+          if train && train.respond_to?(:extra) && train.extra && !curated_text_blob.include?('train limit')
+            lines << 'Limit: Extra train (does not count toward train limit)'
+          end
 
+          # 3. Special effects (engine-derived multiplier, discount, salvage + curated rules/notes)
+          mult = train.respond_to?(:multiplier) ? train.multiplier : nil
+          if mult && mult.to_i > 1 && !curated_text_blob.include?("#{mult.to_i}×") && !curated_text_blob.include?("#{mult.to_i}x") && !curated_text_blob.include?('double')
+            lines << "Multiplier: #{mult.to_i}× revenue"
+          end
+
+          disc_str = train.respond_to?(:discount) ? format_train_discounts(train.discount) : nil
+          lines << "Trade-in: #{disc_str}" if disc_str
+
+          salvage = train.respond_to?(:salvage) ? train.salvage : nil
+          lines << "Salvage: #{@game.format_currency(salvage)}" if salvage && salvage.to_i.positive?
+
+          curated_rules.each { |r| lines << "• #{r}" } if curated_rules.is_a?(Array)
+
+          curated_notes = curated ? (curated['notes'] || curated[:notes]) : nil
+          lines << "Note: #{curated_notes}" if curated_notes && !curated_notes.to_s.empty?
+
+          # 4. Lifecycle (exact engine rusts, obsoletes, private closures, phase unlocks, events)
           lines << "Rusts: #{rusts_victims.join(', ')}" if rusts_victims.any?
           lines << "Obsoletes: #{obsoletes_victims.join(', ')}" if obsoletes_victims.any?
           lines << "Closes privates: #{closes_privs.join(', ')}" if closes_privs.any?
+
+          phase_str = format_train_phase_unlocks(clean_name, train_sym)
+          lines << phase_str if phase_str
+
+          events_str = format_train_events(train, has_private_closures: closes_privs.any?)
+          lines << "Events: #{events_str}" if events_str
+
           lines << "Obsoletes on: #{obsolete_on}" if obsolete_on
           if rusts_on
-            rust_label = has_warranty ? "Rusts on: #{rusts_on} (Delayed by Warranty)" : "Rusts on: #{rusts_on}"
-            lines << rust_label
+            lines << (has_warranty ? "Rusts on: #{rusts_on} (Delayed by Warranty)" : "Rusts on: #{rusts_on}")
           end
-
           lines << "Available on: #{available_on}" if available_on
 
-          lines.join("\n")
-        end
-
-        def train_data_store
-          @train_data_store ||= begin
-            raw = nil
-            %x{
-              if (typeof window !== 'undefined' && window.TRAINS_DATA) {
-                raw = window.TRAINS_DATA;
-              } else if (typeof window !== 'undefined' && window._trains) {
-                raw = window._trains;
-              } else if (typeof require !== 'undefined') {
-                try { raw = require('./trains.json'); } catch(e1) {
-                  try { raw = require('../trains.json'); } catch(e2) {
-                    try { raw = require('../../trains.json'); } catch(e3) {
-                      try { raw = require('../../../trains.json'); } catch(e4) { raw = null; }
-                    }
-                  }
-                }
-              }
-            }
-            if raw.nil? && defined?(File) && File.exist?('trains.json')
-              require 'json' unless defined?(JSON)
-              raw = JSON.parse(File.read('trains.json'))
-            end
-            raw || {}
-          end
-        end
-
-        def lookup_train_def(gid, clean_name)
-          store = train_data_store
-          return [nil, nil] if store.empty?
-
-          clean_code = clean_name.sub(/\*+$/, '').strip
-          slug = clean_code.downcase.tr('+/ ', 'p__').gsub(/[^a-z0-9_]/, '')
-
-          # 1. Direct O(1) match by game_id + slug (e.g., 1862_1f, 1849_e, 1835_2p2)
-          direct_key = "#{gid}_#{slug}"
-          direct_def = store[direct_key] || store[direct_key.to_sym]
-          return [direct_def, direct_def[:parent_name] || direct_def['parent_name']] if direct_def
-
-          # 2. Match parent trains or nested variants across the active game
-          store.each_value do |entry|
-            entry_gid = (entry[:game_id] || entry['game_id']).to_s.downcase
-            next unless entry_gid == gid.downcase
-
-            entry_name = (entry[:name] || entry['name']).to_s
-            return [entry, nil] if entry_name.casecmp?(clean_code)
-
-            # Search nested variants dictionary if present
-            variants = entry[:variants] || entry['variants']
-            next unless variants.is_a?(Hash)
-
-            variants.each do |v_key, v_def|
-              v_name = (v_def[:name] || v_def['name'] || v_key).to_s
-              if v_name.casecmp?(clean_code) || v_key.to_s.casecmp?(clean_code)
-                merged = entry.merge(v_def)
-                return [merged, entry_name]
-              end
-            end
-          end
-
-          [nil, nil]
+          result = lines.join("\n")
+          @railcard_train_hover_cache[cache_key] = result
+          result
         end
 
         def render_major_railcard(corporation, click_handler = nil, card_classes = ['major-railcard'], wrapper_id = nil)
@@ -2690,6 +2900,7 @@ module View
                     lines[idx] = null;
                   } else if (/^Status:\s*Warrantied/i.test(ln) && !headerBadge) {
                     headerBadge = { label: 'Warrantied', cls: 'dft-badge-warr' };
+                    lines[idx] = null;
                   }
                 }
 
