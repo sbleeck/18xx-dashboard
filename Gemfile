@@ -34,3 +34,5 @@ gem 'unicorn-worker-killer'
 gem "pg", "~> 1.6"
 
 gem "bigdecimal", "~> 4.1"
+# rubocop also needs json. Without this, dev and test would load json 3 while production loads ruby 3.4's 2.9.
+gem 'json', '~> 2.9.1'

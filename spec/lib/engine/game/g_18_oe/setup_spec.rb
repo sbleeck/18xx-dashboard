@@ -60,10 +60,10 @@ describe 'G18OE setup' do
     expect(rule[:players]).to eq([3, 4, 5, 6, 7, 8])
   end
 
-  it 'offers the full-game variants and only Long Endgame in UK-France' do
+  it 'offers the full-game variants, and Long Endgame plus Concessions in UK-France' do
     expect(Engine::Game::G18OE::Meta::OPTIONAL_RULES.map { |r| r[:sym] })
       .to eq(%i[fast_start medium_start long_endgame aggressive_game extended_full_game])
-    expect(Engine::Game::G18OEUKFR::Meta::OPTIONAL_RULES.map { |r| r[:sym] }).to eq([:long_endgame])
+    expect(Engine::Game::G18OEUKFR::Meta::OPTIONAL_RULES.map { |r| r[:sym] }).to eq(%i[long_endgame concessions])
   end
 
   it 'offers Aggressive Game as an opt-in rule for three or more players (PB 5.5)' do
@@ -119,14 +119,14 @@ describe 'G18OE setup' do
 
   it 'stocks the Locomotive Works (§3.1)' do
     expect(game.depot.upcoming.map(&:name).tally)
-      .to eq('2+2' => 30, '3' => 20, '4' => 10, '5' => 8, '6' => 6, '7+7' => 14, '8+8' => 8, 'Pullman' => 10)
+      .to eq('2+2' => 30, '3' => 20, '4' => 10, '5' => 8, '6' => 6, '7+7' => 14, '8+8' => 8, 'P' => 10)
   end
 
   it 'pairs local and express sides on each card (§11.3.2)' do
     sides = cards.transform_values { |t| t.variants.keys }
 
     expect(sides).to eq('2+2' => ['2+2'], '3' => %w[3 3+3], '4' => %w[4 4+4], '5' => %w[5 5+5],
-                        '6' => %w[6 6+6], '7+7' => %w[7+7 4D], '8+8' => %w[8+8 5D], 'Pullman' => ['Pullman'])
+                        '6' => %w[6 6+6], '7+7' => %w[7+7 4D], '8+8' => %w[8+8 5D], 'P' => ['P'])
   end
 
   it 'prices the 3 at £200 and the 3+3 at £225 (§11.6.4)' do
@@ -233,6 +233,6 @@ describe 'G18OE setup' do
     rusts = cards.transform_values { |t| t.variants.values.map { |v| v[:rusts_on] }.uniq }
 
     expect(rusts).to eq('2+2' => ['4'], '3' => ['6'], '4' => ['8+8'], '5' => [nil], '6' => [nil],
-                        '7+7' => [nil], '8+8' => [nil], 'Pullman' => [nil])
+                        '7+7' => [nil], '8+8' => [nil], 'P' => [nil])
   end
 end

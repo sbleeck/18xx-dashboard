@@ -160,9 +160,11 @@ module Engine
             distance: 99,
             price: 1000,
             variants: [
-              name: '5DE',
-              distance: [{ 'nodes' => %w[city offboard town], 'pay' => 5, 'visit' => 99, 'multiplier' => 2 }],
-              price: 1000,
+              {
+                name: '5DE',
+                distance: [{ 'nodes' => %w[city offboard town], 'pay' => 5, 'visit' => 99, 'multiplier' => 2 }],
+                price: 1000,
+              },
             ],
           },
         ].freeze
@@ -966,7 +968,7 @@ module Engine
           return false if acquisition_cost > entity.cash
 
           corporation_tokened_cities = corporation.tokens.select(&:used).map(&:city)
-          !(graph.connected_nodes(entity).keys & corporation_tokened_cities).empty?
+          graph.connected_nodes(entity).keys.intersect?(corporation_tokened_cities)
         end
 
         def acquisition_cost(entity, corporation)

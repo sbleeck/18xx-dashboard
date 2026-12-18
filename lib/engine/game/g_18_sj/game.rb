@@ -451,7 +451,7 @@ module Engine
 
           # Remove full cap event as all corporations are full cap
           @depot.trains.each do |t|
-            t.events = t.events.reject { |e| e[:type] == 'full_cap' }
+            t.events = t.events.reject { |e| e['type'] == 'full_cap' }
           end
         end
 
@@ -907,7 +907,7 @@ module Engine
         end
 
         def connects_main_line?(hex)
-          return unless (orientation = MAIN_LINE_ORIENTATION[hex.name])
+          return false unless (orientation = MAIN_LINE_ORIENTATION[hex.name])
 
           paths = hex.tile.paths
           exits = [orientation[0], orientation[1]]

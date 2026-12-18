@@ -32,14 +32,6 @@ module Engine
       end
     end
 
-    def reclaim_all!(name)
-      @game.log << "-- Event: All #{name} trains are discarded to the Bank Pool --"
-      while (train = @upcoming.first).name == name
-        reclaim_train(train)
-        @game.phase.buying_train!(nil, train, self)
-      end
-    end
-
     def reclaim_train(train)
       return unless train.owner
 
@@ -94,7 +86,7 @@ module Engine
       index &&
         train.unlimited &&
         !exported &&
-        @upcoming[index]&.name != train.name
+        @upcoming[index]&.sym != train.sym
     end
 
     def next_clone_index(train)

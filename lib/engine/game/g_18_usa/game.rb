@@ -402,7 +402,7 @@ module Engine
             hex = hex_by_id(hex_id)
             @subsidies_by_hex[hex_id] = subsidy
             hex.tile.icons.reject! { |icon| icon.name == 'coins' }
-            hex.tile.icons << Engine::Part::Icon.new("18_usa/#{subsidy['icon']}")
+            hex.tile.icons << Engine::Part::Icon.new("18_usa/#{subsidy[:icon]}")
           end
         end
 
@@ -653,7 +653,7 @@ module Engine
             'End of OR 1.2: All unsold 2+ trains are exported.',
             'End of OR 2.1: No trains are exported',
             'End of OR 2.2: All unsold 3 trains are exported',
-            'End of each subsequent OR: The next available train is exported', \
+            'End of each subsequent OR: The next available train is exported',
             '*Exported trains are removed from the game and can trigger phase changes as if purchased',
           ].freeze
         end
@@ -986,8 +986,8 @@ module Engine
 
         def check_distance(route, visits)
           super
-          raise GameError, 'Train cannot start or end on a rural junction' unless
-              (RURAL_TILES & [visits.first.tile.name, visits.last.tile.name]).empty?
+          raise GameError, 'Train cannot start or end on a rural junction' if
+              RURAL_TILES.intersect?([visits.first.tile.name, visits.last.tile.name])
         end
 
         def check_connected(route, corporation)

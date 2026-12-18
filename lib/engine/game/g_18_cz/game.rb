@@ -583,7 +583,7 @@ module Engine
                           else
                             [purchased_train.name]
                           end
-          !(train.rusts_on & train_symbols).empty?
+          train.rusts_on.intersect?(train_symbols)
         end
 
         def rust_trains!(train, entity)
@@ -607,7 +607,7 @@ module Engine
           end
 
           all_rusted_variants = all_varians.select do |item|
-            item[:rusts_on] && !(item[:rusts_on] & train_symbol_to_compare).empty?
+            item[:rusts_on] && item[:rusts_on].intersect?(train_symbol_to_compare)
           end
 
           all_rusted_names = all_rusted_variants.map { |item| item[:name] }.uniq
@@ -624,7 +624,7 @@ module Engine
 
         def revenue_for(route, stops)
           if route.corporation.type == :large
-            number_of_stops = route.train.distance[0][:pay]
+            number_of_stops = route.train.distance[0]['pay']
             all_stops = stops.map do |stop|
               stop.route_revenue(route.phase, route.train)
             end.sort.reverse.take(number_of_stops)

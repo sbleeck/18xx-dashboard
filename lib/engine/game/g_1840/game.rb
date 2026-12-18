@@ -656,7 +656,7 @@ module Engine
         def status_str(corporation)
           return "Maintenance: #{format_currency(maintenance_costs(corporation))}" if corporation.type == :minor
 
-          return 'Revenue' if corporation.type == :major
+          'Revenue' if corporation.type == :major
         end
 
         def status_array(corporation)
@@ -698,7 +698,7 @@ module Engine
           major_corp = owning_major_corporation(route.corporation)
           major_corp.companies.each do |company|
             abilities(company, :hex_bonus) do |ability|
-              bonus << company.name unless (ability.hexes & hex_ids).empty?
+              bonus << company.name if ability.hexes.intersect?(hex_ids)
             end
           end
 
@@ -727,7 +727,7 @@ module Engine
                   'Route may only contain narrow tracks'
           end
 
-          return if corporation.type != :minor || (track_types - ['broad']).empty?
+          return if corporation.type != :minor || (track_types - [:broad]).empty?
 
           raise GameError, 'Route may only contain broad tracks'
         end

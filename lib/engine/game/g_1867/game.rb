@@ -391,7 +391,7 @@ module Engine
           minor_min_price = MINIMUM_MINOR_PRICE
           game_corporations.map do |corporation|
             Corporation.new(
-              min_price: corporation[:type] == :major ? major_min_price : minor_min_price,
+              min_price: corporation[:type] == 'major' ? major_min_price : minor_min_price,
               capitalization: self.class::CAPITALIZATION,
               **corporation.merge(corporation_opts),
             )
@@ -743,7 +743,7 @@ module Engine
 
           revenue ||= 0
 
-          return stops if revenue.positive?
+          stops if revenue.positive?
         end
 
         def post_train_buy

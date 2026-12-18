@@ -27,6 +27,7 @@ GEM
     get_process_mem (0.2.7)
       ffi (~> 1.0)
     io-console (0.8.2)
+    json (2.9.1)
     kgio (2.11.4)
     libv8-node (24.12.0.1)
     libv8-node (24.12.0.1-aarch64-linux)
@@ -140,6 +141,7 @@ DEPENDENCIES
   argon2 (~> 2.2.0)
   bigdecimal (~> 4.1)
   byebug
+  json (~> 2.9.1)
   message_bus (~> 4.2.0)
   mini_racer
   opal (~> 1.8.2)
