@@ -534,5 +534,3 @@ Opal.modules["engine/game/g_18_christmas_eve/step/tracker"] = function(Opal) {/*
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_18_christmas_eve')

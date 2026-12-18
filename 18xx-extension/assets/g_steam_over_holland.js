@@ -92,6 +92,7 @@ Opal.modules["engine/game/g_steam_over_holland/game"] = function(Opal) {/* Gener
           $const_set($nesting[0], 'GAME_END_REASONS_TEXT', $$$($$('Base'), 'GAME_END_REASONS_TEXT').$merge((new Map([["stock_market", "Company reached the top of the market."]]))).$freeze());
           $const_set($nesting[0], 'GAME_END_REASONS_TIMING_TEXT', $$$($$('Base'), 'EVENTS_TEXT').$merge((new Map([["current_or", "Ends after the final OR set."], ["current", "Ends after this OR."]]))).$freeze());
           $const_set($nesting[0], 'EVENTS_TEXT', $$$($$('Base'), 'EVENTS_TEXT').$merge((new Map([["float_30", ["30% to Float", "Players must buy 30% of a corporation to float"]], ["float_40", ["40% to Float", "Players must buy 40% of a corporation to float"]], ["float_50", ["50% to Float", "Players must buy 50% of a corporation to float"]], ["float_60", ["60% to Float", "Players must buy 60% of a corporation to float"]]]))).$freeze());
+          $const_set($nesting[0], 'TIMELINE', [[(new Map([["type", "PRE"]])), (new Map([["type", "SR"]])), (new Map([["type", "OR"], ["label", "OR 1.1"]])), (new Map([["type", "OR"], ["label", "OR 1.2"]])), (new Map([["type", "SR"]])), (new Map([["type", "OR"], ["label", "OR 2.1"]])), (new Map([["type", "OR"], ["label", "OR 2.2"]])), (new Map([["type", "SR"]])), (new Map([["type", "OR"], ["label", "OR 3.1"]])), (new Map([["type", "OR"], ["label", "OR 3.2"]])), (new Map([["type", "SR"]])), (new Map([["type", "OR"], ["label", "OR 4.1"]])), (new Map([["type", "OR"], ["label", "OR 4.2"]])), (new Map([["type", "SR"]])), (new Map([["type", "OR"], ["label", "OR 5.1"]])), (new Map([["type", "OR"], ["label", "OR 5.2"]])), (new Map([["type", "End"]]))]].$freeze());
           
           $def(self, '$setup_preround', function $$setup_preround() {
             var self = this;
@@ -128,11 +129,6 @@ Opal.modules["engine/game/g_steam_over_holland/game"] = function(Opal) {/* Gener
           });
           
           $def(self, '$show_progress_bar?', $return_val(true));
-          
-          $def(self, '$progress_information', function $$progress_information() {
-            
-            return [(new Map([["type", "PRE"]])), (new Map([["type", "SR"]])), (new Map([["type", "OR"], ["name", "1.1"]])), (new Map([["type", "OR"], ["name", "1.2"]])), (new Map([["type", "SR"]])), (new Map([["type", "OR"], ["name", "2.1"]])), (new Map([["type", "OR"], ["name", "2.2"]])), (new Map([["type", "SR"]])), (new Map([["type", "OR"], ["name", "3.1"]])), (new Map([["type", "OR"], ["name", "3.2"]])), (new Map([["type", "SR"]])), (new Map([["type", "OR"], ["name", "4.1"]])), (new Map([["type", "OR"], ["name", "4.2"]])), (new Map([["type", "SR"]])), (new Map([["type", "OR"], ["name", "5.1"]])), (new Map([["type", "OR"], ["name", "5.2"]])), (new Map([["type", "End"]]))]
-          });
           
           $def(self, '$new_auction_round', function $$new_auction_round() {
             var self = this;
@@ -617,7 +613,7 @@ Opal.modules["engine/game/g_steam_over_holland/step/buy_sell_par_shares"] = func
 
               
               if (!$truthy(($a = bundle, ($a === nil || $a == null) ? nil : $a.$buyable()))) {
-                return nil
+                return false
               };
               if ($eqeq(entity, bundle.$owner())) {
                 return false
@@ -656,14 +652,14 @@ Opal.modules["engine/game/g_steam_over_holland/step/buy_sell_par_shares"] = func
               };
               self.game.$par_corporation(corporation, share_price);
               shares = corporation.$ipo_shares().$first(number);
-              $send(shares, 'each', [], function $$5(share){var self = $$5.$$s == null ? this : $$5.$$s, $binary_op_recvr_tmp_106 = nil;
+              $send(shares, 'each', [], function $$5(share){var self = $$5.$$s == null ? this : $$5.$$s, $binary_op_recvr_tmp_107 = nil;
                 if (self.round == null) self.round = nil;
 
                 
                 if (share == null) share = nil;
                 
-                $binary_op_recvr_tmp_106 = self.round.$players_bought()['$[]'](entity);
-                $binary_op_recvr_tmp_106['$[]='](corporation, $rb_plus($binary_op_recvr_tmp_106['$[]'](corporation), share.$percent()));;
+                $binary_op_recvr_tmp_107 = self.round.$players_bought()['$[]'](entity);
+                $binary_op_recvr_tmp_107['$[]='](corporation, $rb_plus($binary_op_recvr_tmp_107['$[]'](corporation), share.$percent()));;
                 return self.$buy_shares(entity, share.$to_bundle());}, {$$s: self});
               self.game.$after_par(corporation);
               return self.$track_action(action, action.$corporation());
@@ -1048,7 +1044,7 @@ Opal.modules["engine/game/g_steam_over_holland/step/token"] = function(Opal) {/*
               $Token_can_place_token$ques$1.$$p = null;
               
               if ($truthy(entity.$operating_history().$size()['$zero?']())) {
-                return nil
+                return false
               };
               return $send2(self, $find_super(self, 'can_place_token?', $Token_can_place_token$ques$1, false, true), 'can_place_token?', [entity], $yield);
             })
@@ -1109,5 +1105,3 @@ Opal.modules["engine/game/g_steam_over_holland/step/track"] = function(Opal) {/*
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_steam_over_holland')

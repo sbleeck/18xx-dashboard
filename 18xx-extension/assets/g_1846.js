@@ -1985,7 +1985,7 @@ Opal.modules["engine/game/g_1846/step/buy_sell_par_shares"] = function(Opal) {/*
               $BuySellParShares_can_buy$ques$1.$$p = null;
               
               if (!$truthy(bundle)) {
-                return nil
+                return false
               };
               bundle = bundle.$to_bundle();
               corporation = bundle.$corporation();
@@ -2957,5 +2957,3 @@ Opal.modules["engine/game/g_1846/step/track_and_token"] = function(Opal) {/* Gen
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_1846')

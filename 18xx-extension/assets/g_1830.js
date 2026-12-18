@@ -205,5 +205,3 @@ Opal.modules["engine/game/g_1830/step/buy_sell_par_shares"] = function(Opal) {/*
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_1830')

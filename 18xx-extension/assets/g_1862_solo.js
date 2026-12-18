@@ -1005,5 +1005,3 @@ Opal.modules["engine/game/g_1862_solo/step/company_pending_par"] = function(Opal
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_1862_solo')

@@ -681,5 +681,3 @@ Opal.modules["engine/game/g_1888/step/special_track"] = function(Opal) {/* Gener
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_1888')

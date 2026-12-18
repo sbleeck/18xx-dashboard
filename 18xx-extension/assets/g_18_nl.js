@@ -367,5 +367,3 @@ Opal.modules["engine/game/g_18_nl/step/waterfall_auction"] = function(Opal) {/* 
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_18_nl')

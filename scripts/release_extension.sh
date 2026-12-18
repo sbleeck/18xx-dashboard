@@ -24,7 +24,8 @@ if n!=1: raise SystemExit('Help overlay VERSION not found; stopped safely')
 p.write_text(s2)
 PY
 LOG="/tmp/18xx-release-build-${VERSION}.log"
-echo 'Building all games without cache...'
+echo 'Cleaning stale game bundles and building all games without cache...'
+find public/assets -maxdepth 1 -type f -name 'g_*.js' -delete
 if ! bundle exec ruby -Ilib -rassets -e 'Assets.new(cache: false).combine(:all)' > "$LOG" 2>&1; then
   tail -n 40 "$LOG" >&2
   exit 1
@@ -35,11 +36,22 @@ mkdir -p "$EXT/assets"
 # Remove only previously generated g_*.js files in extension asset folder.
 find "$EXT/assets" -maxdepth 1 -type f -name 'g_*.js' -delete
 cp public/assets/g_*.js "$EXT/assets/"
-python3 - "$EXT" <<'PY'
+python3 - "$EXT" "$ROOT" <<'PY'
 from pathlib import Path
 import json,re,sys
-ext=Path(sys.argv[1]); files=sorted((ext/'assets').glob('g_*.js'))
-if not files or any(f.stat().st_size==0 for f in files):raise SystemExit('Missing or empty game bundles')
+ext=Path(sys.argv[1]); root=Path(sys.argv[2])
+files=sorted((ext/'assets').glob('g_*.js'))
+expected=sorted(p.parent.name + '.js' for p in (root/'lib/engine/game').glob('*/game.rb'))
+actual=[f.name for f in files]
+if not files or any(f.stat().st_size==0 for f in files):
+    raise SystemExit('Missing or empty game bundles')
+if actual != expected:
+    missing=sorted(set(expected)-set(actual))
+    extra=sorted(set(actual)-set(expected))
+    raise SystemExit(f'Game bundle mismatch: missing={missing} extra={extra}')
+stale=[f.name for f in files if "Opal.load('engine/game/" in f.read_text(errors='ignore')]
+if stale:
+    raise SystemExit(f'Stale Opal.load stub found in: {stale[:5]}')
 p=ext/'rules.json'; rules=json.loads(p.read_text()); base=[r for r in rules if r['id'] in (1,2)]
 if len(base)!=2 or {r['id'] for r in base}!={1,2}:raise SystemExit('Original main/CSP rules missing')
 for i,f in enumerate(files,3):

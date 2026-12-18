@@ -3601,5 +3601,3 @@ Opal.modules["engine/game/g_18_royal_gorge/trains"] = function(Opal) {/* Generat
     })($nesting[0], $nesting)
   })($nesting[0], $nesting)
 };
-
-Opal.load('engine/game/g_18_royal_gorge')

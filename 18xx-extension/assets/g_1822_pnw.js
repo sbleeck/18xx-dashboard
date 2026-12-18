@@ -79,7 +79,7 @@ Opal.modules["engine/game/g_1822_pnw/entities"] = function(Opal) {/* Generated b
           var $nesting = [self].concat($parent_nesting);
 
           
-          $const_set($nesting[0], 'COMPANIES', [(new Map([["name", "P1-The Olympian Hiawatha (5-Train)"], ["sym", "P1"], ["value", 0], ["revenue", 5], ["desc", "MAJOR, Phase 5. 5-Train. Once a company acquires it, this is a normal 5-train that is subject to " + "all of the normal rules.  It is not a \"special train\" and is not subject to the rules that are " + "specific to special trains.  A company can acquire this private company at the start of its turn, " + "even if it is already at it's train limit, as this counts as an acquisition action, not a train " + "buying action.  However, once acquired the acquiring company must check whether it as at the " + "train limit and must discard any trains held in excess of limit."], ["abilities", []]])), (new Map([["name", "P2-J.S. Ruckle OSNC 4-4-0 (Permanent 2T)"], ["sym", "P2"], ["value", 0], ["revenue", 0], ["desc", "MAJOR, Phase 2. Permanent 2-Train. The 2P-train is a permanent 2-train. It is a “special train.” " + "It cannot be sold to another company. It does not count against the train limit. " + "It does not count as a train for the purpose of mandatory train ownership and " + "purchase. A company cannot own more than one special train. Dividends can " + "be separated from other trains and may be split, paid in full, or retained. If " + "a company runs a 2P-train and pays a dividend (split or full), but retains its " + "dividend from other train operations, this still counts as a normal dividend " + "for share price movement purposes. Vice-versa, if a company pays a dividend " + "(split or full) with its other trains, but retains the dividend from the 2P-train, " + "this also still counts as a normal dividend for share price movement purposes. " + "Does not close."], ["abilities", []]])), (new Map([["name", "P3-Portland Streetcar (Permanent LT)"], ["sym", "P3"], ["value", 0], ["revenue", 0], ["desc", "MAJOR/MINOR, Phase 1. Permanent L-Train.  It is a “special train.” " + "It cannot be sold to another company. It does not count against the train limit. " + "It does not count as a train for the purpose of mandatory train ownership and " + "purchase. A company cannot own more than one special train. Dividends can " + "be separated from other trains and may be split, paid in full, or retained. If " + "a company runs a LP-train and pays a dividend (split or full), but retains its " + "dividend from other train operations, this still counts as a normal dividend " + "for share price movement purposes. Vice-versa, if a company pays a dividend " + "(split or full) with its other trains, but retains the dividend from the LP-train, " + "this also still counts as a normal dividend for share price movement purposes. " + "Does not close."], ["abilities", []]])), (new Map([["name", "P4-South Lake Union Trolley (Permanent LT)"], ["sym", "P4"], ["value", 0], ["revenue", 0], ["desc", "MAJOR/MINOR, Phase 1. Permanent L-Train.  It is a “special train.” " + "It cannot be sold to another company. It does not count against the train limit. " + "It does not count as a train for the purpose of mandatory train ownership and " + "purchase. A company cannot own more than one special train. Dividends can " + "be separated from other trains and may be split, paid in full, or retained. If " + "a company runs a LP-train and pays a dividend (split or full), but retains its " + "dividend from other train operations, this still counts as a normal dividend " + "for share price movement purposes. Vice-versa, if a company pays a dividend " + "(split or full) with its other trains, but retains the dividend from the LP-train, " + "this also still counts as a normal dividend for share price movement purposes. " + "Does not close."], ["abilities", []]])), (new Map([["name", "P5-Pullman (Pullman)"], ["sym", "P5"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. Pullman. A “Pullman” car that can be attached to another train owned by the " + "company. It is not a train. A train with a Pullman attached to it counts any " + "number of towns in addition to its standard number of large stations. Does " + "not count toward the train limit. Cannot be sold to another company. Does " + "not close. No company may own more than one Pullman."], ["abilities", []]])), (new Map([["name", "P6-Pullman (Pullman)"], ["sym", "P6"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. Pullman. A “Pullman” car that can be attached to another train owned by the " + "company. It is not a train. A train with a Pullman attached to it counts any " + "number of towns in addition to its standard number of large stations. Does " + "not count toward the train limit. Cannot be sold to another company. Does " + "not close. No company may own more than one Pullman."], ["abilities", []]])), (new Map([["name", "P7-Dit Crusher (Remove Town)"], ["sym", "P7"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 1. Remove Town. Allows the owning company to place a plain yellow track " + "tile directly on an undeveloped town hex location or upgrade a town tile " + "of one color to a plain track tile of the next color. This closes the company " + "and counts as the company’s normal track laying step. All other normal " + "track laying restrictions apply. Cannot be used in hexes with two small " + "towns. Once acquired, the private company pays its revenue to the owning " + "company until the power is exercised and the company is closed."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", ["track", "special_track"]], ["count", 1], ["reachable", true], ["closed_when_used_up", true], ["hexes", []], ["tiles", ["7", "8", "9", "80", "81", "82", "83", "544", "545", "546", "60", "169"]], ["combo_entities", ["P11"]]]))]]])), (new Map([["name", "P8-Dit Crusher (Remove Town)"], ["sym", "P8"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 1. Remove Town. Allows the owning company to place a plain yellow track " + "tile directly on an undeveloped town hex location or upgrade a town tile " + "of one color to a plain track tile of the next color. This closes the company " + "and counts as the company’s normal track laying step. All other normal " + "track laying restrictions apply. Cannot be used in hexes with two small " + "towns. Once acquired, the private company pays its revenue to the owning " + "company until the power is exercised and the company is closed."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", ["track", "special_track"]], ["count", 1], ["reachable", true], ["closed_when_used_up", true], ["hexes", []], ["tiles", ["7", "8", "9", "80", "81", "82", "83", "544", "545", "546", "60", "169"]], ["combo_entities", ["P11"]]]))]]])), (new Map([["name", "P9-USPS Mail Service (Mail Contract)"], ["sym", "P9"], ["value", 0], ["revenue", 10], ["desc", "MAJOR, Phase 3. Mail Contract. After running trains, the owning company receives income " + "into its treasury equal to one half of the base value of the start and end " + "stations from one of the trains operated. Modifications to values (for " + "E-trains or destination tokens) do not apply. An L-train may " + "deliver mail within a single city. The company is not required to maximize " + "the dividend from its run if it wishes to maximize its revenue from the mail " + "contract by stopping at a large city and not running beyond it to include " + "towns. A company that owns more than one Mail Contract may not use " + "more than one on any train."], ["abilities", []]])), (new Map([["name", "P10-American Bridge Company (Three Builder Cubes)"], ["sym", "P10"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 1. Three Builder Cubes. When acquired by a company, the private company " + "closes and is exchanged for three of the builder cubes from the cube pool. " + "The company may spend one or more of the cubes to place them on the " + "board during their lay track action. These placements are in addition to the " + "tile placement. These cube placements may occur at any time during the " + "action and can be split among turns."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", "track"], ["count", 3], ["reachable", true], ["closed_when_used_up", true], ["hexes", []], ["tiles", []]]))]]])), (new Map([["name", "P11-Surveyors (Extra Tile Lay)"], ["sym", "P11"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. Extra Tile Lay. The owning company may lay an additional yellow tile (or " + "two for major companies beginning in Phase 3), or make one additional " + "tile upgrade in its track laying step. The upgrade can be to a tile laid in its " + "normal tile laying step. All other normal track laying restrictions apply. Once " + "acquired, the private company pays its revenue to the owning company until " + "the power is exercised and the company closes."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", ["track", "special_track"]], ["must_lay_together", true], ["lay_count", 2], ["upgrade_count", 1], ["reachable", true], ["closed_when_used_up", true], ["hexes", []], ["tiles", []], ["combo_entities", ["P7", "P8"]]]))]]])), (new Map([["name", "P12-Dock Upgrades (Small Port)"], ["sym", "P12"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 2. Small Port. Replace a spike going to water with this tile. Lay this tile on " + "a spike that does not already have a port. The spike now counts as a 30 " + "(yellow)/40 (green and later) and is treated like a gray off-board area for " + "counting train runs for all companies. This is in addition to the company’s " + "normal tile placement and the company does not need a route to the " + "spike. Once acquired, the private company pays its revenue to the owning " + "company until the power is exercised and the company is closed."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", "track"], ["count", 1], ["closed_when_used_up", true], ["hexes", ["B7", "D9", "E8", "I10", "N9"]], ["tiles", ["P1"]], ["cost", 0], ["consume_tile_lay", false]]))]]])), (new Map([["name", "P13-Harbor Improvements (Large Port)"], ["sym", "P13"], ["value", 0], ["revenue", 10], ["desc", "MAJOR, Phase 3. Replace a spike going to water with this tile. Lay this tile on " + "a spike that does not already have a port. The spike now counts as a 40 " + "(green)/50 (brown)/60 (gray) and is treated like a gray off-board area for " + "counting train runs for all companies. This is in addition to the company’s " + "normal tile placement and the company does not need a route to the " + "spike. Once acquired, the private company pays its revenue to the owning " + "company until the power is exercised and the company is closed."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", "track"], ["count", 1], ["closed_when_used_up", true], ["hexes", ["B7", "D9", "E8", "I10", "N9"]], ["tiles", ["P2"]], ["cost", 0], ["consume_tile_lay", false]]))]]])), (new Map([["name", "P14-Lumber Baron (2x Timber Value)"], ["sym", "P14"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. The Lumber Baron private increases " + "the payout of each timber track traversed by a single " + "train from $10 to $20. Maintains all of the timber trade " + "connection requirements. Once acquired by a company " + "this private no longer pays its revenue."], ["abilities", []]])), (new Map([["name", "P15-Paper Mill (City Revenue)"], ["sym", "P15"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. Close this private to place the " + "special Paper Mill token on any city tile that is " + "connected to an adjacent Timber hex. The Paper Mill " + "token adds $10 to a single train starting in phase 3 and " + "$30 starting in phase 5. Can be used with E-train and " + "Mail Contract."], ["abilities", [(new Map([["type", "assign_hexes"], ["hexes", ["D11", "D19", "F9", "F13", "G14", "G16", "H19", "H21", "J5", "L11", "L19", "N5", "O14"]], ["count", 1], ["owner_type", "corporation"], ["when", "owning_corp_or_turn"], ["closed_when_used_up", true]]))]]])), (new Map([["name", "P16-Pacific Portage Company (Special Tile Placement)"], ["sym", "P16"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 2. Use this private to place " + "one or both special tiles (PNW1, PNW2) in any blue " + "water hex on the map. This tile lay replaces a " + "company's normal tile lay. The owning company may " + "run a train across the special tiles for free. If any other " + "train company uses the tiles, they subtract $10 from " + "their run for each special tile crossed. The owning " + "company receives $10 per special track used from the " + "bank. Once used, this private no longer pays revenue " + "to the company."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", "track"], ["count", 2], ["reachable", false], ["closed_when_used_up", false], ["hexes", ["E10", "F11", "G10", "H9", "I10", "M6", "M8", "N9", "O16", "O18"]], ["tiles", ["PNW1", "PNW2"]]]))]]])), (new Map([["name", "P17-Ski Haus (Route Enhancement)"], ["sym", "P17"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 5. Close this private to place " + "the special Ski Haus token on any piece of track laid " + "over a mountain pass hex. This token provides an " + "additional $30 to a route that runs through this hex. A " + "mountain pass hex is any hex that includes the " + "mountain symbol AND a build cost. Revenue is NOT " + "added to an E-train."], ["abilities", [(new Map([["type", "assign_hexes"], ["hexes", ["A16", "G4", "G18", "H5", "I6", "J17", "M14", "N13"]], ["count", 1], ["owner_type", "corporation"], ["when", "owning_corp_or_turn"], ["closed_when_used_up", true]]))]]])), (new Map([["name", "P18-Boom Town (Special Tile Upgrade)"], ["sym", "P18"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. Close this private to upgrade " + "any plain yellow track tile to the special $30 boom town tile " + "(PNW3). This tile ignores any tile's normal tile " + "placement restrictions."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", "track"], ["count", 1], ["closed_when_used_up", true], ["hexes", []], ["tiles", ["PNW3"]]]))]]])), (new Map([["name", "P19-Rockport Coal Mine (Special Tile Placement)"], ["sym", "P19"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. Use this private to use a yellow track " + "placement to place the Rockport Coal special tile (PNW4) in " + "any mountain hex. The owning company must be able to trace to " + "the hex the mine is placed on. Only the owning company can run a " + "train through the city spot on the Rockport Coal special tile " + "(PNW4). Any company can pay the upgrade cost or use " + "building cubes to upgrade the Rockport Coal Special tile " + "(PNW4) to include the pass around route tile (PNW5). No " + "other private bonus can combine with this one. Once " + "used, this private no longer pays revenue to the " + "company."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", "track"], ["count", 1], ["closed_when_used_up", false], ["hexes", ["A16", "B15", "C14", "D15", "E16", "F17", "G4", "G18", "H5", "I6", "H17", "I18", "J17", "K16", "L15", "M14", "N13"]], ["tiles", ["PNW4"]], ["free", true]]))]]])), (new Map([["name", "P20-Backroom Negotiations (Minor Status Upgrade)"], ["sym", "P20"], ["value", 0], ["revenue", 0], ["desc", "MAJOR/MINOR, Phase 1. When this private is " + "acquired by a non-associated minor company, choose an " + "associated minor company that is currently not operational " + "or in an auction box. That minor is removed from the game " + "and the minor that owns this private becomes the " + "associated minor for the major associated with the " + "discarded minor. The owning minor must still abide by all " + "merge requirements when forming the associated major " + "company and its location becomes the major’s new home " + "token location."], ["abilities", []]])), (new Map([["name", "P21-Credit Mobilier (Move Card/Exchange Token)"], ["sym", "P21"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 2. Allows the director of the " + "owning company to select one private company or minor " + "company from the relevant stack of certificates, excluding " + "those items currently in the bidding boxes, and move it to " + "the top or the bottom of the stack OR allows the director of " + "a major company to move a station token from exchange to " + "available. Closes when the power is exercised."], ["abilities", []]])), (new Map([["name", "MINOR: 1. Pacific Great Eastern Railway"], ["sym", "M1"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Canadian Pacific Railway (CPR). Starting location is A8 (Vancouver, BC)."], ["abilities", []], ["color", "#EF1D24"], ["text_color", "white"]])), (new Map([["name", "MINOR: 2. Spokane & British Columbia Railway"], ["sym", "M2"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is B19 (Republic)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 3. Bellingham Bay & British Columbia Railroad"], ["sym", "M3"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is D11 (Bellingham)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 4. Brewster & Davenport Railroad"], ["sym", "M4"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is D19 (Brewster)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 5. Idaho & Washington Northern Railway"], ["sym", "M5"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Great Northern Railway (GNR). Starting location is D23 (Newport)."], ["abilities", []], ["color", "#6BCFF7"], ["text_color", "white"]])), (new Map([["name", "MINOR: 6. Port Townsend and Southern Railroad"], ["sym", "M6"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is F9 (Port Townsend)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 7. Spokane Falls and Northern Railway"], ["sym", "M7"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Chicago, Milwaukee, & Puget Sound Railway (CMPS). Starting location is F23 (Spokane)."], ["abilities", []], ["color", "#F69B1D"], ["text_color", "white"]])), (new Map([["name", "MINOR: 8. Puget Sound Shore Railroad"], ["sym", "M8"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Seattle & Walla Walla Railroad (SWW). Starting location is H11 (Seattle)."], ["abilities", []], ["color", "#238541"], ["text_color", "white"]])), (new Map([["name", "MINOR: 9. Wenatchee Valley Railroad"], ["sym", "M9"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is H19 (Leavenworth)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 10. Tacoma, Olympia and Grays Harbor Railroad Company"], ["sym", "M10"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is I12 (Tacoma)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 11. Aberdeen & Oakville Railroad"], ["sym", "M11"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is J5 (Aberdeen)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 12. Connell Northern Railway Company"], ["sym", "M12"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is J23 (Sprague)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 13. North Yakima Valley Railroad"], ["sym", "M13"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is L19 (Yakima)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 14. Camas Prairie Railroad"], ["sym", "M14"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is L23 (Lewiston Junction)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 15. Ilwaco Railroad Company"], ["sym", "M15"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is M4 (Ilwaco)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 16. Astoria and Columbia River Railroad Company"], ["sym", "M16"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is N5 (Astoria)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 17. Oregon Central Railroad"], ["sym", "M17"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Spokane, Portland, & Seattle Railroad (SPS). Starting location is O8 (Portland)."], ["abilities", []], ["color", "#8D061B"], ["text_color", "white"]])), (new Map([["name", "MINOR: 18. Portland and Willamette Valley Railway"], ["sym", "M18"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Oregon Railroad & Navigation Co. (ORNC). Starting location is O8 (Portland)."], ["abilities", []], ["color", "#3078C1"], ["text_color", "white"]])), (new Map([["name", "MINOR: 19. Cascade Portage Railway"], ["sym", "M19"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Starting location is O14 (Stevenson Cascade Locks)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 20. Walla Walla Valley Railway"], ["sym", "M20"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Northern Pacific Railroad (NP). Starting location is O20 (Wallula)."], ["abilities", []], ["color", "#221E20"], ["text_color", "white"]])), (new Map([["name", "MINOR: 21. The Great Southern Railroad"], ["sym", "M21"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is P17 (The Dalles)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "REGIONAL: A. Calgary Regional Railway"], ["sym", "MA"], ["value", 100], ["revenue", 10], ["desc", "Ownership certificate in the Calgary Regional Railway. Starting location is A22 (Calgary)."], ["abilities", []], ["color", "#808080"], ["text_color", "black"]])), (new Map([["name", "REGIONAL: B. Tacoma Regional Railway"], ["sym", "MB"], ["value", 100], ["revenue", 10], ["desc", "Ownership certificate in the Tacoma Regional Railway. Starting location is I12 (Tacoma)."], ["abilities", []], ["color", "#808080"], ["text_color", "black"]])), (new Map([["name", "REGIONAL: C. Vancouver Regional Railway"], ["sym", "MC"], ["value", 100], ["revenue", 10], ["desc", "Ownership certificate in the Vancouver Regional Railway. Starting location is O10 (Vancouver, WA)."], ["abilities", []], ["color", "#808080"], ["text_color", "black"]]))].$freeze());
+          $const_set($nesting[0], 'COMPANIES', [(new Map([["name", "P1-The Olympian Hiawatha (5-Train)"], ["sym", "P1"], ["value", 0], ["revenue", 5], ["desc", "MAJOR, Phase 5. 5-Train. Once a company acquires it, this is a normal 5-train that is subject to " + "all of the normal rules.  It is not a \"special train\" and is not subject to the rules that are " + "specific to special trains.  A company can acquire this private company at the start of its turn, " + "even if it is already at it's train limit, as this counts as an acquisition action, not a train " + "buying action.  However, once acquired the acquiring company must check whether it as at the " + "train limit and must discard any trains held in excess of limit."], ["abilities", []]])), (new Map([["name", "P2-J.S. Ruckle OSNC 4-4-0 (Permanent 2T)"], ["sym", "P2"], ["value", 0], ["revenue", 0], ["desc", "MAJOR, Phase 2. Permanent 2-Train. The 2P-train is a permanent 2-train. It is a “special train.” " + "It cannot be sold to another company. It does not count against the train limit. " + "It does not count as a train for the purpose of mandatory train ownership and " + "purchase. A company cannot own more than one special train. Dividends can " + "be separated from other trains and may be split, paid in full, or retained. If " + "a company runs a 2P-train and pays a dividend (split or full), but retains its " + "dividend from other train operations, this still counts as a normal dividend " + "for share price movement purposes. Vice-versa, if a company pays a dividend " + "(split or full) with its other trains, but retains the dividend from the 2P-train, " + "this also still counts as a normal dividend for share price movement purposes. " + "Does not close."], ["abilities", []]])), (new Map([["name", "P3-Portland Streetcar (Permanent LT)"], ["sym", "P3"], ["value", 0], ["revenue", 0], ["desc", "MAJOR/MINOR, Phase 1. Permanent L-Train.  It is a “special train.” " + "It cannot be sold to another company. It does not count against the train limit. " + "It does not count as a train for the purpose of mandatory train ownership and " + "purchase. A company cannot own more than one special train. Dividends can " + "be separated from other trains and may be split, paid in full, or retained. If " + "a company runs a LP-train and pays a dividend (split or full), but retains its " + "dividend from other train operations, this still counts as a normal dividend " + "for share price movement purposes. Vice-versa, if a company pays a dividend " + "(split or full) with its other trains, but retains the dividend from the LP-train, " + "this also still counts as a normal dividend for share price movement purposes. " + "Does not close."], ["abilities", []]])), (new Map([["name", "P4-South Lake Union Trolley (Permanent LT)"], ["sym", "P4"], ["value", 0], ["revenue", 0], ["desc", "MAJOR/MINOR, Phase 1. Permanent L-Train.  It is a “special train.” " + "It cannot be sold to another company. It does not count against the train limit. " + "It does not count as a train for the purpose of mandatory train ownership and " + "purchase. A company cannot own more than one special train. Dividends can " + "be separated from other trains and may be split, paid in full, or retained. If " + "a company runs a LP-train and pays a dividend (split or full), but retains its " + "dividend from other train operations, this still counts as a normal dividend " + "for share price movement purposes. Vice-versa, if a company pays a dividend " + "(split or full) with its other trains, but retains the dividend from the LP-train, " + "this also still counts as a normal dividend for share price movement purposes. " + "Does not close."], ["abilities", []]])), (new Map([["name", "P5-Pullman (Pullman)"], ["sym", "P5"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. Pullman. A “Pullman” car that can be attached to another train owned by the " + "company. It is not a train. A train with a Pullman attached to it counts any " + "number of towns in addition to its standard number of large stations. Does " + "not count toward the train limit. Cannot be sold to another company. Does " + "not close. No company may own more than one Pullman."], ["abilities", []]])), (new Map([["name", "P6-Pullman (Pullman)"], ["sym", "P6"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. Pullman. A “Pullman” car that can be attached to another train owned by the " + "company. It is not a train. A train with a Pullman attached to it counts any " + "number of towns in addition to its standard number of large stations. Does " + "not count toward the train limit. Cannot be sold to another company. Does " + "not close. No company may own more than one Pullman."], ["abilities", []]])), (new Map([["name", "P7-Dit Crusher (Remove Town)"], ["sym", "P7"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 1. Remove Town. Allows the owning company to place a plain yellow track " + "tile directly on an undeveloped town hex location or upgrade a town tile " + "of one color to a plain track tile of the next color. This closes the company " + "and counts as the company’s normal track laying step. All other normal " + "track laying restrictions apply. Cannot be used in hexes with two small " + "towns. Once acquired, the private company pays its revenue to the owning " + "company until the power is exercised and the company is closed."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", ["track", "special_track"]], ["count", 1], ["reachable", true], ["closed_when_used_up", true], ["hexes", []], ["special", true], ["tiles", ["7", "8", "9", "80", "81", "82", "83", "544", "545", "546", "60", "169"]], ["combo_entities", ["P11"]]]))]]])), (new Map([["name", "P8-Dit Crusher (Remove Town)"], ["sym", "P8"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 1. Remove Town. Allows the owning company to place a plain yellow track " + "tile directly on an undeveloped town hex location or upgrade a town tile " + "of one color to a plain track tile of the next color. This closes the company " + "and counts as the company’s normal track laying step. All other normal " + "track laying restrictions apply. Cannot be used in hexes with two small " + "towns. Once acquired, the private company pays its revenue to the owning " + "company until the power is exercised and the company is closed."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", ["track", "special_track"]], ["count", 1], ["reachable", true], ["closed_when_used_up", true], ["hexes", []], ["special", true], ["tiles", ["7", "8", "9", "80", "81", "82", "83", "544", "545", "546", "60", "169"]], ["combo_entities", ["P11"]]]))]]])), (new Map([["name", "P9-USPS Mail Service (Mail Contract)"], ["sym", "P9"], ["value", 0], ["revenue", 10], ["desc", "MAJOR, Phase 3. Mail Contract. After running trains, the owning company receives income " + "into its treasury equal to one half of the base value of the start and end " + "stations from one of the trains operated. Modifications to values (for " + "E-trains or destination tokens) do not apply. An L-train may " + "deliver mail within a single city. The company is not required to maximize " + "the dividend from its run if it wishes to maximize its revenue from the mail " + "contract by stopping at a large city and not running beyond it to include " + "towns. A company that owns more than one Mail Contract may not use " + "more than one on any train."], ["abilities", []]])), (new Map([["name", "P10-American Bridge Company (Three Builder Cubes)"], ["sym", "P10"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 1. Three Builder Cubes. When acquired by a company, the private company " + "closes and is exchanged for three of the builder cubes from the cube pool. " + "The company may spend one or more of the cubes to place them on the " + "board during their lay track action. These placements are in addition to the " + "tile placement. These cube placements may occur at any time during the " + "action and can be split among turns."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", "track"], ["count", 3], ["reachable", true], ["closed_when_used_up", true], ["hexes", []], ["tiles", []]]))]]])), (new Map([["name", "P11-Surveyors (Extra Tile Lay)"], ["sym", "P11"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. Extra Tile Lay. The owning company may lay an additional yellow tile (or " + "two for major companies beginning in Phase 3), or make one additional " + "tile upgrade in its track laying step. The upgrade can be to a tile laid in its " + "normal tile laying step. All other normal track laying restrictions apply. Once " + "acquired, the private company pays its revenue to the owning company until " + "the power is exercised and the company closes."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", ["track", "special_track"]], ["must_lay_together", true], ["lay_count", 2], ["upgrade_count", 1], ["reachable", true], ["closed_when_used_up", true], ["hexes", []], ["tiles", []], ["combo_entities", ["P7", "P8"]]]))]]])), (new Map([["name", "P12-Dock Upgrades (Small Port)"], ["sym", "P12"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 2. Small Port. Replace a spike going to water with this tile. Lay this tile on " + "a spike that does not already have a port. The spike now counts as a 30 " + "(yellow)/40 (green and later) and is treated like a gray off-board area for " + "counting train runs for all companies. This is in addition to the company’s " + "normal tile placement and the company does not need a route to the " + "spike. Once acquired, the private company pays its revenue to the owning " + "company until the power is exercised and the company is closed."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", "track"], ["count", 1], ["closed_when_used_up", true], ["hexes", ["B7", "D9", "E8", "I10", "N9"]], ["tiles", ["P1"]], ["cost", 0], ["consume_tile_lay", false]]))]]])), (new Map([["name", "P13-Harbor Improvements (Large Port)"], ["sym", "P13"], ["value", 0], ["revenue", 10], ["desc", "MAJOR, Phase 3. Replace a spike going to water with this tile. Lay this tile on " + "a spike that does not already have a port. The spike now counts as a 40 " + "(green)/50 (brown)/60 (gray) and is treated like a gray off-board area for " + "counting train runs for all companies. This is in addition to the company’s " + "normal tile placement and the company does not need a route to the " + "spike. Once acquired, the private company pays its revenue to the owning " + "company until the power is exercised and the company is closed."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", "track"], ["count", 1], ["closed_when_used_up", true], ["hexes", ["B7", "D9", "E8", "I10", "N9"]], ["tiles", ["P2"]], ["cost", 0], ["consume_tile_lay", false]]))]]])), (new Map([["name", "P14-Lumber Baron (2x Timber Value)"], ["sym", "P14"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. The Lumber Baron private increases " + "the payout of each timber track traversed by a single " + "train from $10 to $20. Maintains all of the timber trade " + "connection requirements. Once acquired by a company " + "this private no longer pays its revenue."], ["abilities", []]])), (new Map([["name", "P15-Paper Mill (City Revenue)"], ["sym", "P15"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. Close this private to place the " + "special Paper Mill token on any city tile that is " + "connected to an adjacent Timber hex. The Paper Mill " + "token adds $10 to a single train starting in phase 3 and " + "$30 starting in phase 5. Can be used with E-train and " + "Mail Contract."], ["abilities", [(new Map([["type", "assign_hexes"], ["hexes", ["D11", "D19", "F9", "F13", "G14", "G16", "H19", "H21", "J5", "L11", "L19", "N5", "O14"]], ["count", 1], ["owner_type", "corporation"], ["when", "owning_corp_or_turn"], ["closed_when_used_up", true]]))]]])), (new Map([["name", "P16-Pacific Portage Company (Special Tile Placement)"], ["sym", "P16"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 2. Use this private to place " + "one or both special tiles (PNW1, PNW2) in any blue " + "water hex on the map. This tile lay replaces a " + "company's normal tile lay. The owning company may " + "run a train across the special tiles for free. If any other " + "train company uses the tiles, they subtract $10 from " + "their run for each special tile crossed. The owning " + "company receives $10 per special track used from the " + "bank. Once used, this private no longer pays revenue " + "to the company."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", "track"], ["count", 2], ["reachable", false], ["closed_when_used_up", false], ["hexes", ["E10", "F11", "G10", "H9", "I10", "M6", "M8", "N9", "O16", "O18"]], ["tiles", ["PNW1", "PNW2"]]]))]]])), (new Map([["name", "P17-Ski Haus (Route Enhancement)"], ["sym", "P17"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 5. Close this private to place " + "the special Ski Haus token on any piece of track laid " + "over a mountain pass hex. This token provides an " + "additional $30 to a route that runs through this hex. A " + "mountain pass hex is any hex that includes the " + "mountain symbol AND a build cost. Revenue is NOT " + "added to an E-train."], ["abilities", [(new Map([["type", "assign_hexes"], ["hexes", ["A16", "G4", "G18", "H5", "I6", "J17", "M14", "N13"]], ["count", 1], ["owner_type", "corporation"], ["when", "owning_corp_or_turn"], ["closed_when_used_up", true]]))]]])), (new Map([["name", "P18-Boom Town (Special Tile Upgrade)"], ["sym", "P18"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. Close this private to upgrade " + "any plain yellow track tile to the special $30 boom town tile " + "(PNW3). This tile ignores any tile's normal tile " + "placement restrictions."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", "track"], ["count", 1], ["closed_when_used_up", true], ["hexes", []], ["tiles", ["PNW3"]]]))]]])), (new Map([["name", "P19-Rockport Coal Mine (Special Tile Placement)"], ["sym", "P19"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 3. Use this private to use a yellow track " + "placement to place the Rockport Coal special tile (PNW4) in " + "any mountain hex. The owning company must be able to trace to " + "the hex the mine is placed on. Only the owning company can run a " + "train through the city spot on the Rockport Coal special tile " + "(PNW4). Any company can pay the upgrade cost or use " + "building cubes to upgrade the Rockport Coal Special tile " + "(PNW4) to include the pass around route tile (PNW5). No " + "other private bonus can combine with this one. Once " + "used, this private no longer pays revenue to the " + "company."], ["abilities", [(new Map([["type", "tile_lay"], ["owner_type", "corporation"], ["when", "track"], ["count", 1], ["closed_when_used_up", false], ["hexes", ["A16", "B15", "C14", "D15", "E16", "F17", "G4", "G18", "H5", "I6", "H17", "I18", "J17", "K16", "L15", "M14", "N13"]], ["tiles", ["PNW4"]], ["free", true]]))]]])), (new Map([["name", "P20-Backroom Negotiations (Minor Status Upgrade)"], ["sym", "P20"], ["value", 0], ["revenue", 0], ["desc", "MAJOR/MINOR, Phase 1. When this private is " + "acquired by a non-associated minor company, choose an " + "associated minor company that is currently not operational " + "or in an auction box. That minor is removed from the game " + "and the minor that owns this private becomes the " + "associated minor for the major associated with the " + "discarded minor. The owning minor must still abide by all " + "merge requirements when forming the associated major " + "company and its location becomes the major’s new home " + "token location."], ["abilities", []]])), (new Map([["name", "P21-Credit Mobilier (Move Card/Exchange Token)"], ["sym", "P21"], ["value", 0], ["revenue", 10], ["desc", "MAJOR/MINOR, Phase 2. Allows the director of the " + "owning company to select one private company or minor " + "company from the relevant stack of certificates, excluding " + "those items currently in the bidding boxes, and move it to " + "the top or the bottom of the stack OR allows the director of " + "a major company to move a station token from exchange to " + "available. Closes when the power is exercised."], ["abilities", []]])), (new Map([["name", "MINOR: 1. Pacific Great Eastern Railway"], ["sym", "M1"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Canadian Pacific Railway (CPR). Starting location is A8 (Vancouver, BC)."], ["abilities", []], ["color", "#EF1D24"], ["text_color", "white"]])), (new Map([["name", "MINOR: 2. Spokane & British Columbia Railway"], ["sym", "M2"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is B19 (Republic)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 3. Bellingham Bay & British Columbia Railroad"], ["sym", "M3"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is D11 (Bellingham)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 4. Brewster & Davenport Railroad"], ["sym", "M4"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is D19 (Brewster)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 5. Idaho & Washington Northern Railway"], ["sym", "M5"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Great Northern Railway (GNR). Starting location is D23 (Newport)."], ["abilities", []], ["color", "#6BCFF7"], ["text_color", "white"]])), (new Map([["name", "MINOR: 6. Port Townsend and Southern Railroad"], ["sym", "M6"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is F9 (Port Townsend)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 7. Spokane Falls and Northern Railway"], ["sym", "M7"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Chicago, Milwaukee, & Puget Sound Railway (CMPS). Starting location is F23 (Spokane)."], ["abilities", []], ["color", "#F69B1D"], ["text_color", "white"]])), (new Map([["name", "MINOR: 8. Puget Sound Shore Railroad"], ["sym", "M8"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Seattle & Walla Walla Railroad (SWW). Starting location is H11 (Seattle)."], ["abilities", []], ["color", "#238541"], ["text_color", "white"]])), (new Map([["name", "MINOR: 9. Wenatchee Valley Railroad"], ["sym", "M9"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is H19 (Leavenworth)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 10. Tacoma, Olympia and Grays Harbor Railroad Company"], ["sym", "M10"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is I12 (Tacoma)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 11. Aberdeen & Oakville Railroad"], ["sym", "M11"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is J5 (Aberdeen)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 12. Connell Northern Railway Company"], ["sym", "M12"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is J23 (Sprague)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 13. North Yakima Valley Railroad"], ["sym", "M13"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is L19 (Yakima)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 14. Camas Prairie Railroad"], ["sym", "M14"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is L23 (Lewiston Junction)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 15. Ilwaco Railroad Company"], ["sym", "M15"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is M4 (Ilwaco)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 16. Astoria and Columbia River Railroad Company"], ["sym", "M16"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is N5 (Astoria)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 17. Oregon Central Railroad"], ["sym", "M17"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Spokane, Portland, & Seattle Railroad (SPS). Starting location is O8 (Portland)."], ["abilities", []], ["color", "#8D061B"], ["text_color", "white"]])), (new Map([["name", "MINOR: 18. Portland and Willamette Valley Railway"], ["sym", "M18"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Oregon Railroad & Navigation Co. (ORNC). Starting location is O8 (Portland)."], ["abilities", []], ["color", "#3078C1"], ["text_color", "white"]])), (new Map([["name", "MINOR: 19. Cascade Portage Railway"], ["sym", "M19"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Starting location is O14 (Stevenson Cascade Locks)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "MINOR: 20. Walla Walla Valley Railway"], ["sym", "M20"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. " + "Associated with the Northern Pacific Railroad (NP). Starting location is O20 (Wallula)."], ["abilities", []], ["color", "#221E20"], ["text_color", "white"]])), (new Map([["name", "MINOR: 21. The Great Southern Railroad"], ["sym", "M21"], ["value", 100], ["revenue", 0], ["desc", "A 50% director’s certificate in this company. Starting location is P17 (The Dalles)."], ["abilities", []], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["name", "REGIONAL: A. Calgary Regional Railway"], ["sym", "MA"], ["value", 100], ["revenue", 10], ["desc", "Ownership certificate in the Calgary Regional Railway. Starting location is A22 (Calgary)."], ["abilities", []], ["color", "#808080"], ["text_color", "black"]])), (new Map([["name", "REGIONAL: B. Tacoma Regional Railway"], ["sym", "MB"], ["value", 100], ["revenue", 10], ["desc", "Ownership certificate in the Tacoma Regional Railway. Starting location is I12 (Tacoma)."], ["abilities", []], ["color", "#808080"], ["text_color", "black"]])), (new Map([["name", "REGIONAL: C. Vancouver Regional Railway"], ["sym", "MC"], ["value", 100], ["revenue", 10], ["desc", "Ownership certificate in the Vancouver Regional Railway. Starting location is O10 (Vancouver, WA)."], ["abilities", []], ["color", "#808080"], ["text_color", "black"]]))].$freeze());
           $const_set($nesting[0], 'CORPORATIONS', [(new Map([["sym", "1"], ["name", "Pacific Great Eastern Railway"], ["logo", "1822_pnw/1"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "A8"], ["city", 0], ["color", "#EF1D24"], ["text_color", "white"], ["abilities", [(new Map([["type", "description"], ["description", "Associated minor for CPR"]]))]]])), (new Map([["sym", "2"], ["name", "Spokane & British Columbia Railway"], ["logo", "1822/2"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "B19"], ["city", 0], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "3"], ["name", "Bellingham Bay & British Columbia Railroad"], ["logo", "1822/3"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "D11"], ["city", 0], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "4"], ["name", "Brewster & Davenport Railroad"], ["logo", "1822/4"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "D19"], ["city", 0], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "5"], ["name", "Idaho & Washington Northern Railway"], ["logo", "1822_pnw/5"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "D23"], ["city", 0], ["color", "#6BCFF7"], ["text_color", "#white"], ["abilities", [(new Map([["type", "description"], ["description", "Associated minor for GNR"]]))]]])), (new Map([["sym", "6"], ["name", "Port Townsend and Southern Railroad"], ["logo", "1822/6"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "F9"], ["city", 0], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "7"], ["name", "Spokane Falls and Northern Railway"], ["logo", "1822_pnw/7"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "F23"], ["city", 0], ["color", "#F69B1D"], ["text_color", "#white"], ["abilities", [(new Map([["type", "description"], ["description", "Associated minor for CMPS"]]))]]])), (new Map([["sym", "8"], ["name", "Puget Sound Shore Railroad"], ["logo", "1822_pnw/8"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "H11"], ["city", 0], ["color", "#238541"], ["text_color", "#black"], ["abilities", [(new Map([["type", "description"], ["description", "Associated minor for SWW"]]))]]])), (new Map([["sym", "9"], ["name", "Wenatchee Valley Railroad"], ["logo", "1822/9"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "H19"], ["city", 0], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "10"], ["name", "Tacoma, Olympia and Grays Harbor Railroad Company"], ["logo", "1822/10"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "I12"], ["city", 0], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "11"], ["name", "Aberdeen & Oakville Railroad"], ["logo", "1822/11"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "J5"], ["city", 0], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "12"], ["name", "Connell Northern Railway Company"], ["logo", "1822/12"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "J23"], ["city", 0], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "13"], ["name", "North Yakima Valley Railroad"], ["logo", "1822/13"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "L19"], ["city", 1], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "14"], ["name", "Camas Prarie Railroad"], ["logo", "1822/14"], ["tokens", [20]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "L23"], ["city", 1], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "15"], ["name", "Ilwaco Railroad Company"], ["logo", "1822/15"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "M4"], ["city", 0], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "16"], ["name", "Astoria and Columbia River Railroad Company"], ["logo", "1822/16"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "N5"], ["city", 2], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "17"], ["name", "Oregon Central Railroad"], ["logo", "1822_pnw/17"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "O8"], ["city", 0], ["color", "#8D061B"], ["text_color", "#white"], ["abilities", [(new Map([["type", "description"], ["description", "Associated minor for SPS"]]))]]])), (new Map([["sym", "18"], ["name", "Portland and Willamette Valley Railway"], ["logo", "1822_pnw/18"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "O8"], ["city", 1], ["color", "#3078C1"], ["text_color", "#white"], ["abilities", [(new Map([["type", "description"], ["description", "Associated minor for ORNC"]]))]]])), (new Map([["sym", "19"], ["name", "Cascade Portage Railway"], ["logo", "1822/19"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "O14"], ["city", 1], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "20"], ["name", "Walla Walla Valley Railway"], ["logo", "1822_pnw/20"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "O20"], ["city", 0], ["color", "#221E20"], ["text_color", "white"], ["abilities", [(new Map([["type", "description"], ["description", "Associated minor for NP"]]))]]])), (new Map([["sym", "21"], ["name", "The Great Southern Railroad"], ["logo", "1822/21"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "P17"], ["city", 0], ["color", "#ffffff"], ["text_color", "black"]])), (new Map([["sym", "A"], ["name", "Calgary Regional Railway"], ["logo", "1822_pnw/a"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "A22"], ["city", 0], ["color", "#808080"], ["text_color", "white"]])), (new Map([["sym", "B"], ["name", "Tacoma Regional Railway"], ["logo", "1822_pnw/b"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "I12"], ["city", 0], ["color", "#808080"], ["text_color", "white"]])), (new Map([["sym", "C"], ["name", "Vancouver Regional Railway"], ["logo", "1822_pnw/c"], ["tokens", [0]], ["type", "minor"], ["always_market_price", true], ["float_percent", 100], ["hide_shares", true], ["shares", [100]], ["max_ownership_percent", 100], ["coordinates", "O10"], ["city", 0], ["color", "#808080"], ["text_color", "white"]])), (new Map([["sym", "NP"], ["name", "Northern Pacific Railway"], ["logo", "1822_pnw/NP"], ["tokens", [0, 100]], ["type", "major"], ["float_percent", 50], ["always_market_price", true], ["coordinates", "O20"], ["city", 4], ["color", "#221E20"], ["destination_coordinates", "I12"], ["destination_icon", "1822_pnw/NP_DEST"]])), (new Map([["sym", "CPR"], ["name", "Canadian Pacific Railway"], ["logo", "1822_pnw/CPR"], ["tokens", [0, 100]], ["type", "major"], ["float_percent", 50], ["always_market_price", true], ["coordinates", "A8"], ["city", 2], ["color", "#EF1D24"], ["destination_coordinates", "A22"], ["destination_icon", "1822_pnw/CPR_DEST"]])), (new Map([["sym", "GNR"], ["name", "Great Northern Railway"], ["logo", "1822_pnw/GNR"], ["tokens", [0, 100]], ["type", "major"], ["float_percent", 50], ["always_market_price", true], ["coordinates", "D23"], ["color", "#6BCFF7"], ["text_color", "black"], ["destination_coordinates", "D11"], ["destination_icon", "1822_pnw/GNR_DEST"]])), (new Map([["sym", "ORNC"], ["name", "Oregon Railroad and Navigation Company"], ["logo", "1822_pnw/ORNC"], ["tokens", [0, 100]], ["type", "major"], ["float_percent", 50], ["always_market_price", true], ["coordinates", "O8"], ["city", 3], ["color", "#3078C1"], ["destination_coordinates", "O20"], ["destination_icon", "1822_pnw/ORNC_DEST"]])), (new Map([["sym", "SPS"], ["name", "Spokane, Portland, and Seattle Railway"], ["logo", "1822_pnw/SPS"], ["tokens", [0, 100]], ["type", "major"], ["float_percent", 50], ["always_market_price", true], ["coordinates", "O8"], ["color", "#8D061B"], ["destination_coordinates", "F23"], ["destination_icon", "1822_pnw/SPS_DEST"]])), (new Map([["sym", "CMPS"], ["name", "Chicago, Milwaukee and Puget Sound"], ["logo", "1822_pnw/CMPS"], ["tokens", [0, 100]], ["type", "major"], ["float_percent", 50], ["always_market_price", true], ["coordinates", "F23"], ["color", "#F69B1D"], ["destination_coordinates", "H11"], ["destination_icon", "1822_pnw/CMPS_DEST"]])), (new Map([["sym", "SWW"], ["name", "Seattle and Walla Walla Railroad"], ["logo", "1822_pnw/SWW"], ["tokens", [0, 100]], ["type", "major"], ["float_percent", 50], ["always_market_price", true], ["coordinates", "H11"], ["city", 5], ["color", "#238541"], ["destination_coordinates", "O22"], ["destination_icon", "1822_pnw/SWW_DEST"]]))].$freeze());
           
           $def(self, '$portland_hex', function $$portland_hex() {
@@ -179,7 +179,7 @@ Opal.modules["engine/game/g_1822_pnw/entities"] = function(Opal) {/* Generated b
 Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Opal 1.8.3 */
   var $module = Opal.module, $klass = Opal.klass, $const_set = Opal.const_set, $rb_times = Opal.rb_times, $def = Opal.def, $send = Opal.send, $truthy = Opal.truthy, $send2 = Opal.send2, $find_super = Opal.find_super, $return_val = Opal.return_val, $ensure_kwargs = Opal.ensure_kwargs, $hash_get = Opal.hash_get, $eqeqeq = Opal.eqeqeq, $eqeq = Opal.eqeq, $rb_plus = Opal.rb_plus, $rb_ge = Opal.rb_ge, $rb_lt = Opal.rb_lt, $range = Opal.range, $not = Opal.not, $to_ary = Opal.to_ary, $neqeq = Opal.neqeq, $rb_minus = Opal.rb_minus, $slice = Opal.slice, $extract_kwargs = Opal.extract_kwargs, self = Opal.top, $nesting = [], nil = Opal.nil, $$$ = Opal.$$$;
 
-  Opal.add_stubs('include_meta,include,attr_reader,freeze,merge,share_price=,price,find_share_price,corporation,*,num_shares,[],[]=,delete,major_name_for_associated_minor,id,corporation_by_id,map,keys,empty?,<<,join,reject,corporations,==,type,include?,any?,companies,coal_company?,revenue=,company_by_id,new,tokened_by?,name,tile,uniq,select,tiles,abilities,===,operating_rounds,reorder_players,new_operating_round,choose_step,round_num,to_i,starting_packet?,+,>=,round_description,<,or_round_finished,or_set_finished,new_stock_round,class,each,trains,none?,!,extra_train?,depot_trains,depot,setup_starting_packets,init_round,setup_regional_payout_count,setup_tokencity_tiles,init_empty_bidboxes!,remove_l_trains,operating_round,stock_round,par_prices,stock_market,with_index,set_cash,find_corporation,reservation_color=,par_corporation,first,shares,to_bundle,buy_shares,share_pool,after_par,spend,bank,owner=,times,remove_train,upcoming,floated?,find,owner,company_id_from_corp_id,bids,respond_to?,!=,major_formation_status,closed?,index,bidbox_minors,cities,hex_by_id,coordinates,reserved_by?,reservations,close!,each_with_object,size,remove_home_icon,icons,logo,reject!,destination_icon,setup_associated_minors,sort_by!,rand,unshift,clear,concat,partition,key?,corp_id_from_company_id,find_and_remove_train_by_id,regionals,regional_railway?,company_choices_p21,to_proc,sort,status,corporation?,bidbox_privates,company_choices_p21_companies,merge!,positive?,exchange_tokens,compact,bank_companies,company_made_choice_p21,move_exchange_token,split,last,insert,on_acquired_train,cube_company?,reverse,dup,reverse!,cash,format_currency,visited_stops,city_tokened_by?,tokens,coal_token,raise,calculate_mill_bonus,sort_by,assigned?,hexes,mill_hex?,mill_bonus_amount,train_type,train,calculate_lumber_baron_bonus,forest_revenue,count,all_hexes,ski_hex?,portage_company?,ski_haus_revenue,lumber_baron_bonus,routes,mill_bonus,-,portage_penalty,color,legal_city_and_town_tile,hex,boomtown_company?,tokencity?,tokencity_upgrades_to?,sum,upgrades,terrains,cost,nil?,paths,edges,num,tokencity_upgrade_cost,max,current_builder_cubes,regional_railway_company?,terrain,transfer,corporation=,log,shares_by_corporation,exits,shift,borders,neighbors,hide_bank_companies?,active_step');
+  Opal.add_stubs('include_meta,include,attr_reader,freeze,merge,share_price=,price,find_share_price,corporation,*,num_shares,[],[]=,delete,major_name_for_associated_minor,id,corporation_by_id,map,keys,empty?,<<,join,reject,corporations,==,type,include?,any?,companies,coal_company?,revenue=,company_by_id,new,tokened_by?,name,tile,uniq,select,tiles,abilities,===,operating_rounds,reorder_players,new_operating_round,choose_step,round_num,to_i,starting_packet?,+,>=,round_description,<,or_round_finished,or_set_finished,new_stock_round,class,each,trains,setup_starting_packets,init_round,setup_regional_payout_count,setup_tokencity_tiles,init_empty_bidboxes!,remove_l_trains,operating_round,stock_round,par_prices,stock_market,with_index,set_cash,find_corporation,reservation_color=,par_corporation,first,shares,to_bundle,buy_shares,share_pool,after_par,spend,bank,owner=,times,remove_train,upcoming,floated?,find,owner,company_id_from_corp_id,bids,!,respond_to?,!=,major_formation_status,closed?,index,bidbox_minors,cities,hex_by_id,coordinates,reserved_by?,reservations,close!,each_with_object,size,remove_home_icon,icons,logo,reject!,destination_icon,setup_associated_minors,sort_by!,rand,unshift,clear,concat,partition,key?,corp_id_from_company_id,find_and_remove_train_by_id,regionals,regional_railway?,company_choices_p21,to_proc,sort,status,corporation?,bidbox_privates,company_choices_p21_companies,merge!,positive?,exchange_tokens,compact,bank_companies,company_made_choice_p21,move_exchange_token,split,last,insert,on_acquired_train,cube_company?,reverse,dup,reverse!,cash,format_currency,visited_stops,city_tokened_by?,tokens,coal_token,raise,calculate_mill_bonus,sort_by,assigned?,hexes,mill_hex?,mill_bonus_amount,train_type,train,calculate_lumber_baron_bonus,forest_revenue,count,all_hexes,ski_hex?,portage_company?,ski_haus_revenue,lumber_baron_bonus,routes,mill_bonus,-,portage_penalty,color,legal_city_and_town_tile,hex,boomtown_company?,tokencity?,tokencity_upgrades_to?,sum,upgrades,terrains,cost,nil?,paths,edges,num,tokencity_upgrade_cost,max,current_builder_cubes,regional_railway_company?,terrain,transfer,corporation=,log,shares_by_corporation,exits,shift,borders,neighbors,hide_bank_companies?,active_step');
   
   self.$require("engine/game/g_1822_pnw/game.rb"+ '/../' + "../g_1822/game");
   self.$require("engine/game/g_1822_pnw/game.rb"+ '/../' + "../../part/upgrade");
@@ -410,7 +410,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
               return self.$abilities(selected_company).$tiles()['$include?'](t.$name());}, {$$s: self}).$uniq();
           }, -2);
           $const_set($nesting[0], 'PHASES', [(new Map([["name", "1"], ["on", ""], ["train_limit", (new Map([["minor", 2], ["major", 4]]))], ["tiles", ["yellow"]], ["status", ["minor_float_phase1"]], ["operating_rounds", 1]])), (new Map([["name", "2"], ["on", ["2", "3"]], ["train_limit", (new Map([["minor", 2], ["major", 4]]))], ["tiles", ["yellow"]], ["status", ["minor_float_phase2"]], ["operating_rounds", 2]])), (new Map([["name", "3"], ["on", "3"], ["train_limit", (new Map([["minor", 2], ["major", 4]]))], ["tiles", ["yellow", "green"]], ["status", ["can_buy_trains", "minor_float_phase3on"]], ["operating_rounds", 2]])), (new Map([["name", "4"], ["on", "4"], ["train_limit", (new Map([["minor", 1], ["major", 3]]))], ["tiles", ["yellow", "green"]], ["status", ["can_buy_trains", "minor_float_phase3on"]], ["operating_rounds", 2]])), (new Map([["name", "5"], ["on", "5"], ["train_limit", (new Map([["minor", 1], ["major", 2]]))], ["tiles", ["yellow", "green", "brown"]], ["status", ["can_buy_trains", "can_acquire_minor_bidbox", "can_par", "minors_green_upgrade", "minor_float_phase3on"]], ["operating_rounds", 2]])), (new Map([["name", "6"], ["on", "6"], ["train_limit", (new Map([["minor", 1], ["major", 2]]))], ["tiles", ["yellow", "green", "brown"]], ["status", ["can_buy_trains", "can_acquire_minor_bidbox", "can_par", "full_capitalisation", "minors_green_upgrade", "minor_float_phase3on"]], ["operating_rounds", 2]])), (new Map([["name", "7"], ["on", "7"], ["train_limit", (new Map([["minor", 1], ["major", 2]]))], ["tiles", ["yellow", "green", "brown", "gray"]], ["status", ["can_buy_trains", "can_acquire_minor_bidbox", "can_par", "full_capitalisation", "minors_green_upgrade", "minor_float_phase3on"]], ["operating_rounds", 2]]))].$freeze());
-          $const_set($nesting[0], 'TRAINS', [(new Map([["name", "L"], ["distance", [(new Map([["nodes", ["city"]], ["pay", 1], ["visit", 1]])), (new Map([["nodes", ["town"]], ["pay", 1], ["visit", 1]]))]], ["num", 22], ["price", 60], ["rusts_on", "3"], ["variants", [(new Map([["name", "2"], ["distance", 2], ["price", 120], ["rusts_on", "4"], ["available_on", "1"]]))]]])), (new Map([["name", "3"], ["distance", 3], ["num", 7], ["price", 200], ["rusts_on", "6"]])), (new Map([["name", "4"], ["distance", 4], ["num", 4], ["price", 300], ["rusts_on", "7"]])), (new Map([["name", "5"], ["distance", 5], ["num", 2], ["price", 500]])), (new Map([["name", "6"], ["distance", 6], ["num", 3], ["price", 600], ["events", [(new Map([["type", "full_capitalisation"]]))]]])), (new Map([["name", "7"], ["distance", 7], ["num", "unlimited"], ["price", 750], ["variants", [(new Map([["name", "E"], ["distance", 99], ["multiplier", 2], ["price", 1000]]))]]])), (new Map([["name", "2P"], ["distance", 2], ["num", 1], ["price", 0]])), (new Map([["name", "LP"], ["distance", [(new Map([["nodes", ["city"]], ["pay", 1], ["visit", 1]])), (new Map([["nodes", ["town"]], ["pay", 1], ["visit", 1]]))]], ["num", 2], ["price", 0]])), (new Map([["name", "5P"], ["distance", 5], ["num", 1], ["price", 500]])), (new Map([["name", "P+"], ["distance", [(new Map([["nodes", ["city"]], ["pay", 99], ["visit", 99]])), (new Map([["nodes", ["town"]], ["pay", 99], ["visit", 99]]))]], ["num", 2], ["price", 0]]))].$freeze());
+          $const_set($nesting[0], 'TRAINS', [(new Map([["name", "L"], ["distance", [(new Map([["nodes", ["city"]], ["pay", 1], ["visit", 1]])), (new Map([["nodes", ["town"]], ["pay", 1], ["visit", 1]]))]], ["num", 22], ["price", 60], ["rusts_on", "3"], ["variants", [(new Map([["name", "2"], ["distance", 2], ["price", 120], ["rusts_on", "4"], ["available_on", "1"]]))]]])), (new Map([["name", "3"], ["distance", 3], ["num", 7], ["price", 200], ["rusts_on", "6"]])), (new Map([["name", "4"], ["distance", 4], ["num", 4], ["price", 300], ["rusts_on", "7"]])), (new Map([["name", "5"], ["distance", 5], ["num", 2], ["price", 500]])), (new Map([["name", "6"], ["distance", 6], ["num", 3], ["price", 600], ["events", [(new Map([["type", "full_capitalisation"]]))]]])), (new Map([["name", "7"], ["distance", 7], ["num", "unlimited"], ["price", 750], ["variants", [(new Map([["name", "E"], ["distance", 99], ["multiplier", 2], ["price", 1000]]))]]])), (new Map([["name", "2P"], ["extra", true], ["distance", 2], ["num", 1], ["price", 0]])), (new Map([["name", "LP"], ["extra", true], ["distance", [(new Map([["nodes", ["city"]], ["pay", 1], ["visit", 1]])), (new Map([["nodes", ["town"]], ["pay", 1], ["visit", 1]]))]], ["num", 2], ["price", 0]])), (new Map([["name", "5P"], ["distance", 5], ["num", 1], ["price", 500]])), (new Map([["name", "P+"], ["extra", true], ["distance", [(new Map([["nodes", ["city"]], ["pay", 99], ["visit", 99]])), (new Map([["nodes", ["town"]], ["pay", 99], ["visit", 99]]))]], ["num", 2], ["price", 0]]))].$freeze());
           $const_set($nesting[0], 'UPGRADE_COST_L_TO_2_PHASE_2', 80);
           
           $def(self, '$operating_round', function $$operating_round(round_num) {
@@ -469,20 +469,6 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             return $$$($$$($$('G1822PNW'), 'Round'), 'Stock').$new(self, [$$$($$$($$('G1822'), 'Step'), 'DiscardTrain'), $$$($$$($$('G1822PNW'), 'Step'), 'BuySellParShares')])
           });
           
-          $def(self, '$must_buy_train?', function $Game_must_buy_train$ques$19(entity) {
-            var self = this, $ret_or_1 = nil;
-
-            if ($truthy(($ret_or_1 = $send(entity.$trains(), 'none?', [], function $$20(t){var self = $$20.$$s == null ? this : $$20.$$s;
-
-              
-              if (t == null) t = nil;
-              return self['$extra_train?'](t)['$!']();}, {$$s: self})))) {
-              return self.$depot().$depot_trains()['$empty?']()['$!']()
-            } else {
-              return $ret_or_1
-            }
-          });
-          
           $def(self, '$corporation_from_company', function $$corporation_from_company(company) {
             var self = this;
 
@@ -504,7 +490,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             return (self.empty_bidbox_minor = $$('Company').$new((new Map([["name", "EMPTY BIDBOX"], ["sym", "EMPTY"], ["value", 0]]))));
           });
           
-          $def(self, '$init_empty_bidboxes!', function $Game_init_empty_bidboxes$excl$21(init) {
+          $def(self, '$init_empty_bidboxes!', function $Game_init_empty_bidboxes$excl$19(init) {
             var self = this;
 
             
@@ -515,7 +501,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             return (self.any_bidboxes_empty = false);
           }, -1);
           
-          $def(self, '$empty_bidbox_minor?', function $Game_empty_bidbox_minor$ques$22(company) {
+          $def(self, '$empty_bidbox_minor?', function $Game_empty_bidbox_minor$ques$20(company) {
             var self = this;
 
             return company['$=='](self.empty_bidbox_minor)
@@ -553,7 +539,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             };
           }, -1);
           
-          $def(self, '$starting_packet?', function $Game_starting_packet$ques$23() {
+          $def(self, '$starting_packet?', function $Game_starting_packet$ques$21() {
             var $a, self = this;
 
             return ($a = self.optional_rules, ($a === nil || $a == null) ? nil : $a['$include?']("starting_packet"))
@@ -566,14 +552,14 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             minors = [["M18", "M21"], ["M7", "M9"], ["M1", "M2"], ["M6", "M8"], ["M10", "M20"]];
             privates = [["P8", "P16"], ["P18", "P19"], ["P12", "P17"], ["P14", "P15"], ["P10", "P11"]];
             par_price = self.$stock_market().$par_prices()['$[]'](-1);
-            return $send(self.players.$each(), 'with_index', [], function $$24(player, index){var self = $$24.$$s == null ? this : $$24.$$s;
+            return $send(self.players.$each(), 'with_index', [], function $$22(player, index){var self = $$22.$$s == null ? this : $$22.$$s;
               if (self.bank == null) self.bank = nil;
 
               
               if (player == null) player = nil;
               if (index == null) index = nil;
               player.$set_cash(0, self.bank);
-              $send(minors['$[]'](index), 'each', [], function $$25(id){var self = $$25.$$s == null ? this : $$25.$$s, company = nil, corp = nil, share = nil, bundle = nil;
+              $send(minors['$[]'](index), 'each', [], function $$23(id){var self = $$23.$$s == null ? this : $$23.$$s, company = nil, corp = nil, share = nil, bundle = nil;
 
                 
                 if (id == null) id = nil;
@@ -588,7 +574,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
                 self.$after_par(corp);
                 self.$bank().$spend(100, corp);
                 return self.$companies().$delete(company);}, {$$s: self});
-              return $send(privates['$[]'](index), 'each', [], function $$26(id){var self = $$26.$$s == null ? this : $$26.$$s, company = nil;
+              return $send(privates['$[]'](index), 'each', [], function $$24(id){var self = $$24.$$s == null ? this : $$24.$$s, company = nil;
 
                 
                 if (id == null) id = nil;
@@ -602,7 +588,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
 
             
             self.log['$<<']("" + (num_trains) + " L/2 train(s) have been discarded");
-            return $send(num_trains, 'times', [], function $$27(){var self = $$27.$$s == null ? this : $$27.$$s;
+            return $send(num_trains, 'times', [], function $$25(){var self = $$25.$$s == null ? this : $$25.$$s;
               if (self.depot == null) self.depot = nil;
 
               return self.depot.$remove_train(self.depot.$upcoming().$first())}, {$$s: self});
@@ -618,7 +604,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             if ($truthy(major['$floated?']())) {
               return "formed"
             };
-            minor_id = $send(self.minor_associations.$keys(), 'find', [], function $$28(m){var self = $$28.$$s == null ? this : $$28.$$s;
+            minor_id = $send(self.minor_associations.$keys(), 'find', [], function $$26(m){var self = $$26.$$s == null ? this : $$26.$$s;
               if (self.minor_associations == null) self.minor_associations = nil;
 
               
@@ -629,7 +615,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
               return ($eqeq(minor_corp.$owner(), player) ? ("convertable") : ("none"))
             };
             company_id = self.$company_id_from_corp_id(minor_id);
-            company = $send(self.companies, 'find', [], function $$29(c){
+            company = $send(self.companies, 'find', [], function $$27(c){
               
               if (c == null) c = nil;
               return c.$id()['$=='](company_id);});
@@ -639,7 +625,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             return "none";
           }, -2);
           
-          $def(self, '$corporation_available?', function $Game_corporation_available$ques$30(corporation) {
+          $def(self, '$corporation_available?', function $Game_corporation_available$ques$28(corporation) {
             var self = this;
 
             return self.$major_formation_status(corporation)['$!=']("none")
@@ -654,7 +640,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             
             if ($eqeq(corporation.$type(), "major")) {
               
-              minor_id = $send(self.minor_associations.$keys(), 'find', [], function $$31(m){var self = $$31.$$s == null ? this : $$31.$$s;
+              minor_id = $send(self.minor_associations.$keys(), 'find', [], function $$29(m){var self = $$29.$$s == null ? this : $$29.$$s;
                 if (self.minor_associations == null) self.minor_associations = nil;
 
                 
@@ -670,7 +656,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
                 };
                 self.log['$<<']("Associated minor " + (minor_id) + " closes");
                 minor_corporation = self.$corporation_by_id(minor_id);
-                minor_city = $send(self.$hex_by_id(minor_corporation.$coordinates()).$tile().$cities(), 'find', [], function $$32(c){
+                minor_city = $send(self.$hex_by_id(minor_corporation.$coordinates()).$tile().$cities(), 'find', [], function $$30(c){
                   
                   if (c == null) c = nil;
                   return c['$reserved_by?'](minor_corporation);});
@@ -681,13 +667,13 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             return $send2(self, $find_super(self, 'after_par', $$after_par, false, true), 'after_par', [corporation], $yield);
           });
           
-          $def(self, '$bidbox_minors_refill!', function $Game_bidbox_minors_refill$excl$33() {
-            var $yield = $Game_bidbox_minors_refill$excl$33.$$p || nil, self = this;
+          $def(self, '$bidbox_minors_refill!', function $Game_bidbox_minors_refill$excl$31() {
+            var $yield = $Game_bidbox_minors_refill$excl$31.$$p || nil, self = this;
 
-            $Game_bidbox_minors_refill$excl$33.$$p = null;
+            $Game_bidbox_minors_refill$excl$31.$$p = null;
             
             self['$init_empty_bidboxes!']();
-            return $send2(self, $find_super(self, 'bidbox_minors_refill!', $Game_bidbox_minors_refill$excl$33, false, true), 'bidbox_minors_refill!', [], $yield);
+            return $send2(self, $find_super(self, 'bidbox_minors_refill!', $Game_bidbox_minors_refill$excl$31, false, true), 'bidbox_minors_refill!', [], $yield);
           });
           
           $def(self, '$bidbox_minors', function $$bidbox_minors() {
@@ -699,7 +685,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             if (!$truthy(self.any_bidboxes_empty)) {
               return minors
             };
-            return $send(minors, 'each_with_object', [[]], function $$34(minor, minors_with_empty){var self = $$34.$$s == null ? this : $$34.$$s;
+            return $send(minors, 'each_with_object', [[]], function $$32(minor, minors_with_empty){var self = $$32.$$s == null ? this : $$32.$$s;
               if (self.empty_bidboxes == null) self.empty_bidboxes = nil;
               if (self.empty_bidbox_minor == null) self.empty_bidbox_minor = nil;
 
@@ -736,7 +722,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
 
             
             hex = self.$hex_by_id(coordinates);
-            return $send(hex.$tile().$icons(), 'reject!', [], function $$35(icon){
+            return $send(hex.$tile().$icons(), 'reject!', [], function $$33(icon){
               
               if (icon == null) icon = nil;
               return icon.$name()['$==']("" + (corporation.$id()) + "_home");});
@@ -755,7 +741,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
 
             
             hex = self.$hex_by_id(coordinates);
-            return $send(hex.$tile().$icons(), 'reject!', [], function $$36(icon){
+            return $send(hex.$tile().$icons(), 'reject!', [], function $$34(icon){
               
               if (icon == null) icon = nil;
               return icon.$name()['$==']("" + (corporation.$id()) + "_destination");});
@@ -776,21 +762,21 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
 
             
             self.$setup_associated_minors();
-            $send(self.companies, 'sort_by!', [], function $$37(){var self = $$37.$$s == null ? this : $$37.$$s;
+            $send(self.companies, 'sort_by!', [], function $$35(){var self = $$35.$$s == null ? this : $$35.$$s;
 
               return self.$rand()}, {$$s: self});
-            privates = $send(self.companies, 'select', [], function $$38(c){var self = $$38.$$s == null ? this : $$38.$$s;
+            privates = $send(self.companies, 'select', [], function $$36(c){var self = $$36.$$s == null ? this : $$36.$$s;
 
               
               if (c == null) c = nil;
               return c.$id()['$[]'](0)['$==']($$$(self.$class(), 'COMPANY_PRIVATE_PREFIX'));}, {$$s: self});
-            private_1 = $send(privates, 'find', [], function $$39(c){
+            private_1 = $send(privates, 'find', [], function $$37(c){
               
               if (c == null) c = nil;
               return c.$id()['$==']("P1");});
             privates.$delete(private_1);
             privates.$unshift(private_1);
-            minors = $send(self.companies, 'select', [], function $$40(c){var self = $$40.$$s == null ? this : $$40.$$s;
+            minors = $send(self.companies, 'select', [], function $$38(c){var self = $$38.$$s == null ? this : $$38.$$s;
 
               
               if (c == null) c = nil;
@@ -801,11 +787,11 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
               self.companies.$concat(minors);
             } else {
               
-              $b = $send(minors, 'partition', [], function $$41(c){
+              $b = $send(minors, 'partition', [], function $$39(c){
                 
                 if (c == null) c = nil;
                 return c.$id()['$==']("M6");}), $a = $to_ary($b), (minor_6 = ($a[0] == null ? nil : $a[0])), (minors = ($a[1] == null ? nil : $a[1])), $b;
-              $b = $send(minors, 'partition', [], function $$42(c){var self = $$42.$$s == null ? this : $$42.$$s;
+              $b = $send(minors, 'partition', [], function $$40(c){var self = $$40.$$s == null ? this : $$40.$$s;
                 if (self.minor_associations == null) self.minor_associations = nil;
 
                 
@@ -813,15 +799,15 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
                 return self.minor_associations['$key?'](self.$corp_id_from_company_id(c.$id()));}, {$$s: self}), $a = $to_ary($b), (minors_assoc = ($a[0] == null ? nil : $a[0])), (minors = ($a[1] == null ? nil : $a[1])), $b;
               self.companies.$clear();
               self.companies.$concat(minor_6);
-              stack_1 = $send($rb_plus(minors_assoc['$[]']($range(0, 2, false)), minors['$[]']($range(0, 5, false))), 'sort_by!', [], function $$43(){var self = $$43.$$s == null ? this : $$43.$$s;
+              stack_1 = $send($rb_plus(minors_assoc['$[]']($range(0, 2, false)), minors['$[]']($range(0, 5, false))), 'sort_by!', [], function $$41(){var self = $$41.$$s == null ? this : $$41.$$s;
 
                 return self.$rand()}, {$$s: self});
               self.companies.$concat(stack_1);
-              stack_2 = $send($rb_plus(minors_assoc['$[]']($range(3, 4, false)), minors['$[]']($range(6, 10, false))), 'sort_by!', [], function $$44(){var self = $$44.$$s == null ? this : $$44.$$s;
+              stack_2 = $send($rb_plus(minors_assoc['$[]']($range(3, 4, false)), minors['$[]']($range(6, 10, false))), 'sort_by!', [], function $$42(){var self = $$42.$$s == null ? this : $$42.$$s;
 
                 return self.$rand()}, {$$s: self});
               self.companies.$concat(stack_2);
-              stack_3 = $send($rb_plus(minors_assoc['$[]']($range(5, 6, false)), minors['$[]']($range(11, 15, false))), 'sort_by!', [], function $$45(){var self = $$45.$$s == null ? this : $$45.$$s;
+              stack_3 = $send($rb_plus(minors_assoc['$[]']($range(5, 6, false)), minors['$[]']($range(11, 15, false))), 'sort_by!', [], function $$43(){var self = $$43.$$s == null ? this : $$43.$$s;
 
                 return self.$rand()}, {$$s: self});
               self.companies.$concat(stack_3);
@@ -856,7 +842,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             $$payout_companies.$$p = null;
             
             $send2(self, $find_super(self, 'payout_companies', $$payout_companies, false, true), 'payout_companies', [], $yield);
-            return $send(self.$regionals(), 'each', [], function $$46(r){var $a, self = $$46.$$s == null ? this : $$46.$$s;
+            return $send(self.$regionals(), 'each', [], function $$44(r){var $a, self = $$44.$$s == null ? this : $$44.$$s;
               if (self.regional_payout_count == null) self.regional_payout_count = nil;
 
               
@@ -899,7 +885,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             var $a, $b, self = this, ipoed = nil, others = nil, corporations = nil;
 
             
-            $b = $send($send(self.corporations, 'select', [], function $$47(c){
+            $b = $send($send(self.corporations, 'select', [], function $$45(c){
               
               if (c == null) c = nil;
               return c.$type()['$==']("major");}), 'partition', [], "ipoed".$to_proc()), $a = $to_ary($b), (ipoed = ($a[0] == null ? nil : $a[0])), (others = ($a[1] == null ? nil : $a[1])), $b;
@@ -941,14 +927,14 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
 
             
             choices = (new Map());
-            companies = $send(self.$bank_companies(prefix), 'reject', [], function $$48(company){
+            companies = $send(self.$bank_companies(prefix), 'reject', [], function $$46(company){
               
               if (company == null) company = nil;
-              return $send(exclude_companies, 'any?', [], function $$49(c){
+              return $send(exclude_companies, 'any?', [], function $$47(c){
                 
                 if (c == null) c = nil;
                 return c['$=='](company);});});
-            $send(companies, 'each', [], function $$50(company){var $a, self = $$50.$$s == null ? this : $$50.$$s;
+            $send(companies, 'each', [], function $$48(company){var $a, self = $$48.$$s == null ? this : $$48.$$s;
 
               
               if (company == null) company = nil;
@@ -987,7 +973,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
               if ($truthy(top)) {
                 
                 last_bid_box_company = ($eqeqeq($$$(self.$class(), 'COMPANY_MINOR_PREFIX'), ($ret_or_1 = selected_company.$id()['$[]'](0))) ? (($a = self.$bidbox_minors(), ($a === nil || $a == null) ? nil : $a.$last())) : (($b = self.$bidbox_privates(), ($b === nil || $b == null) ? nil : $b.$last())));
-                index = $send(self.companies, 'index', [], function $$51(c){
+                index = $send(self.companies, 'index', [], function $$49(c){
                   
                   if (c == null) c = nil;
                   return c['$=='](last_bid_box_company);});
@@ -1005,7 +991,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             var $a, $b, self = this, minors = nil, majors = nil;
 
             
-            $b = $send($send(self.corporations, 'select', [], "floated?".$to_proc()).$sort(), 'partition', [], function $$52(c){
+            $b = $send($send(self.corporations, 'select', [], "floated?".$to_proc()).$sort(), 'partition', [], function $$50(c){
               
               if (c == null) c = nil;
               return c.$type()['$==']("minor");}), $a = $to_ary($b), (minors = ($a[0] == null ? nil : $a[0])), (majors = ($a[1] == null ? nil : $a[1])), $b;
@@ -1032,7 +1018,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             
             if (_order == null) _order = nil;
             current_order = self.players.$dup().$reverse();
-            $send(self.players, 'sort_by!', [], function $$53(p){var self = $$53.$$s == null ? this : $$53.$$s, cash = nil;
+            $send(self.players, 'sort_by!', [], function $$51(p){var self = $$51.$$s == null ? this : $$51.$$s, cash = nil;
               if (self.p7_choice == null) self.p7_choice = nil;
 
               
@@ -1042,7 +1028,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
                 cash = $rb_times(cash, 2)
               };
               return [cash, current_order.$index(p)];}, {$$s: self})['$reverse!']();
-            player_order = $send(self.players, 'map', [], function $$54(p){var self = $$54.$$s == null ? this : $$54.$$s, double$ = nil;
+            player_order = $send(self.players, 'map', [], function $$52(p){var self = $$52.$$s == null ? this : $$52.$$s, double$ = nil;
               if (self.p7_choice == null) self.p7_choice = nil;
 
               
@@ -1058,7 +1044,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
           $def(self, '$check_other', function $$check_other(route) {
             var self = this;
 
-            if ($truthy($send(route.$visited_stops(), 'any?', [], function $$55(stop){var self = $$55.$$s == null ? this : $$55.$$s, $ret_or_1 = nil;
+            if ($truthy($send(route.$visited_stops(), 'any?', [], function $$53(stop){var self = $$53.$$s == null ? this : $$53.$$s, $ret_or_1 = nil;
 
               
               if (stop == null) stop = nil;
@@ -1079,7 +1065,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
           
           $def(self, '$can_upgrade_one_phase_ahead?', $return_val(false));
           
-          $def(self, '$company_ability_extra_track?', function $Game_company_ability_extra_track$ques$56(entity) {
+          $def(self, '$company_ability_extra_track?', function $Game_company_ability_extra_track$ques$54(entity) {
             
             return ["P11", "P12", "P13"]['$include?'](entity.$id())
           });
@@ -1089,7 +1075,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             return []
           });
           
-          $def(self, '$must_remove_town?', function $Game_must_remove_town$ques$57(entity) {
+          $def(self, '$must_remove_town?', function $Game_must_remove_town$ques$55(entity) {
             
             return ["P7", "P8"]['$include?'](entity.$id())
           });
@@ -1111,18 +1097,18 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             if ($truthy(routes['$empty?']())) {
               return nil
             };
-            mill_bonus = $send(routes, 'map', [], function $$58(r){var self = $$58.$$s == null ? this : $$58.$$s;
+            mill_bonus = $send(routes, 'map', [], function $$56(r){var self = $$56.$$s == null ? this : $$56.$$s;
 
               
               if (r == null) r = nil;
               return self.$calculate_mill_bonus(r);}, {$$s: self}).$compact();
-            return ($a = $send(mill_bonus, 'sort_by', [], function $$59(v){
+            return ($a = $send(mill_bonus, 'sort_by', [], function $$57(v){
               
               if (v == null) v = nil;
               return v['$[]']("revenue");}).$reverse(), ($a === nil || $a == null) ? nil : $a.$first());
           });
           
-          $def(self, '$mill_hex?', function $Game_mill_hex$ques$60(hex) {
+          $def(self, '$mill_hex?', function $Game_mill_hex$ques$58(hex) {
             
             return hex['$assigned?']("P15")
           });
@@ -1131,7 +1117,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             var self = this, mill_hex = nil, revenue = nil;
 
             
-            mill_hex = $send(route.$hexes(), 'find', [], function $$61(hex){var self = $$61.$$s == null ? this : $$61.$$s;
+            mill_hex = $send(route.$hexes(), 'find', [], function $$59(hex){var self = $$59.$$s == null ? this : $$59.$$s;
 
               
               if (hex == null) hex = nil;
@@ -1150,12 +1136,12 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             if ($truthy(routes['$empty?']())) {
               return nil
             };
-            lumber_baron_bonus = $send(routes, 'map', [], function $$62(r){var self = $$62.$$s == null ? this : $$62.$$s;
+            lumber_baron_bonus = $send(routes, 'map', [], function $$60(r){var self = $$60.$$s == null ? this : $$60.$$s;
 
               
               if (r == null) r = nil;
               return self.$calculate_lumber_baron_bonus(r);}, {$$s: self}).$compact();
-            return ($a = $send(lumber_baron_bonus, 'sort_by', [], function $$63(v){
+            return ($a = $send(lumber_baron_bonus, 'sort_by', [], function $$61(v){
               
               if (v == null) v = nil;
               return v['$[]']("revenue");}).$reverse(), ($a === nil || $a == null) ? nil : $a.$first());
@@ -1165,7 +1151,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             var self = this;
 
             
-            if (!$truthy($send(route.$train().$owner().$companies(), 'any?', [], function $$64(c){
+            if (!$truthy($send(route.$train().$owner().$companies(), 'any?', [], function $$62(c){
               
               if (c == null) c = nil;
               return c.$id()['$==']("P14");}))) {
@@ -1181,13 +1167,13 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             if ($eqeq(self.$train_type(route.$train()), "etrain")) {
               return 0
             };
-            return $rb_times(10, $send(route.$all_hexes(), 'count', [], function $$65(hex){
+            return $rb_times(10, $send(route.$all_hexes(), 'count', [], function $$63(hex){
               
               if (hex == null) hex = nil;
               return hex['$assigned?']("forest");}));
           });
           
-          $def(self, '$ski_hex?', function $Game_ski_hex$ques$66(hex) {
+          $def(self, '$ski_hex?', function $Game_ski_hex$ques$64(hex) {
             
             return hex['$assigned?']("P17")
           });
@@ -1199,7 +1185,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             if ($eqeq(self.$train_type(route.$train()), "etrain")) {
               return 0
             };
-            if ($truthy($send(route.$all_hexes(), 'any?', [], function $$67(hex){var self = $$67.$$s == null ? this : $$67.$$s;
+            if ($truthy($send(route.$all_hexes(), 'any?', [], function $$65(hex){var self = $$65.$$s == null ? this : $$65.$$s;
 
               
               if (hex == null) hex = nil;
@@ -1215,14 +1201,14 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
 
             
             self.portage_tiles = ($truthy(($ret_or_1 = self.portage_tiles)) ? ($ret_or_1) : (["PNW1", "PNW2"].$freeze()));
-            if ($truthy($send(route.$train().$owner().$companies(), 'any?', [], function $$68(c){var self = $$68.$$s == null ? this : $$68.$$s;
+            if ($truthy($send(route.$train().$owner().$companies(), 'any?', [], function $$66(c){var self = $$66.$$s == null ? this : $$66.$$s;
 
               
               if (c == null) c = nil;
               return self['$portage_company?'](c);}, {$$s: self}))) {
               return 0
             };
-            return $rb_times(10, $send(route.$all_hexes(), 'count', [], function $$69(hex){var self = $$69.$$s == null ? this : $$69.$$s;
+            return $rb_times(10, $send(route.$all_hexes(), 'count', [], function $$67(hex){var self = $$67.$$s == null ? this : $$67.$$s;
               if (self.portage_tiles == null) self.portage_tiles = nil;
 
               
@@ -1286,10 +1272,10 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             };
           });
           
-          $def(self, '$upgrades_to?', function $Game_upgrades_to$ques$70(from, to, $a, $b) {
-            var $post_args, $kwargs, special, selected_company, $yield = $Game_upgrades_to$ques$70.$$p || nil, self = this, $ret_or_1 = nil;
+          $def(self, '$upgrades_to?', function $Game_upgrades_to$ques$68(from, to, $a, $b) {
+            var $post_args, $kwargs, special, selected_company, $yield = $Game_upgrades_to$ques$68.$$p || nil, self = this, $ret_or_1 = nil;
 
-            $Game_upgrades_to$ques$70.$$p = null;
+            $Game_upgrades_to$ques$68.$$p = null;
             
             $post_args = $slice(arguments, 2);
             $kwargs = $extract_kwargs($post_args);
@@ -1322,7 +1308,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             if ($truthy(self['$tokencity?'](from.$hex()))) {
               return self['$tokencity_upgrades_to?'](from, to)
             };
-            return $send2(self, $find_super(self, 'upgrades_to?', $Game_upgrades_to$ques$70, false, true), 'upgrades_to?', [from, to, special, (new Map([["selected_company", selected_company]]))], $yield);
+            return $send2(self, $find_super(self, 'upgrades_to?', $Game_upgrades_to$ques$68, false, true), 'upgrades_to?', [from, to, special, (new Map([["selected_company", selected_company]]))], $yield);
           }, -3);
           
           $def(self, '$upgrade_ignore_num_cities', function $$upgrade_ignore_num_cities(from) {
@@ -1335,10 +1321,10 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             }
           });
           
-          $def(self, '$tile_valid_for_phase?', function $Game_tile_valid_for_phase$ques$71(tile, $kwargs) {
-            var hex, phase_color_cache, $yield = $Game_tile_valid_for_phase$ques$71.$$p || nil, self = this;
+          $def(self, '$tile_valid_for_phase?', function $Game_tile_valid_for_phase$ques$69(tile, $kwargs) {
+            var hex, phase_color_cache, $yield = $Game_tile_valid_for_phase$ques$69.$$p || nil, self = this;
 
-            $Game_tile_valid_for_phase$ques$71.$$p = null;
+            $Game_tile_valid_for_phase$ques$69.$$p = null;
             
             $kwargs = $ensure_kwargs($kwargs);
             
@@ -1348,7 +1334,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             if ($eqeq(tile.$name(), "PNW5")) {
               return true
             };
-            return $send2(self, $find_super(self, 'tile_valid_for_phase?', $Game_tile_valid_for_phase$ques$71, false, true), 'tile_valid_for_phase?', [tile, (new Map([["hex", hex], ["phase_color_cache", phase_color_cache]]))], $yield);
+            return $send2(self, $find_super(self, 'tile_valid_for_phase?', $Game_tile_valid_for_phase$ques$69, false, true), 'tile_valid_for_phase?', [tile, (new Map([["hex", hex], ["phase_color_cache", phase_color_cache]]))], $yield);
           }, -2);
           
           $def(self, '$close_corporation', function $$close_corporation(corporation, $kwargs) {
@@ -1383,7 +1369,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
           
           $def(self, '$total_terrain_cost', function $$total_terrain_cost(tile) {
             
-            return $send(tile.$upgrades(), 'sum', [], function $$72(u){
+            return $send(tile.$upgrades(), 'sum', [], function $$70(u){
               
               if (u == null) u = nil;
               if ($truthy(u.$terrains()['$empty?']())) {
@@ -1401,7 +1387,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             if (!$truthy(self.river_directions['$include?'](tile.$hex().$id()))) {
               return false
             };
-            return $send(tile.$paths(), 'find', [], function $$73(p){var self = $$73.$$s == null ? this : $$73.$$s;
+            return $send(tile.$paths(), 'find', [], function $$71(p){var self = $$71.$$s == null ? this : $$71.$$s;
               if (self.river_directions == null) self.river_directions = nil;
 
               
@@ -1434,7 +1420,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             return [$rb_minus(base_cost, $rb_times(40, self.$current_builder_cubes(tile))), 0].$max();
           });
           
-          $def(self, '$regional_railway?', function $Game_regional_railway$ques$74(entity) {
+          $def(self, '$regional_railway?', function $Game_regional_railway$ques$72(entity) {
             var self = this, $ret_or_1 = nil;
 
             
@@ -1442,7 +1428,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             return self.regional_railways['$include?'](entity.$id());
           });
           
-          $def(self, '$regional_railway_company?', function $Game_regional_railway_company$ques$75(entity) {
+          $def(self, '$regional_railway_company?', function $Game_regional_railway_company$ques$73(entity) {
             var self = this, $ret_or_1 = nil;
 
             
@@ -1450,7 +1436,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             return self.regional_railway_companies['$include?'](entity.$id());
           });
           
-          $def(self, '$associated_minor?', function $Game_associated_minor$ques$76(entity) {
+          $def(self, '$associated_minor?', function $Game_associated_minor$ques$74(entity) {
             var self = this;
 
             return self.minor_associations['$include?'](entity.$id())
@@ -1459,7 +1445,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
           $def(self, '$associated_minors', function $$associated_minors() {
             var self = this;
 
-            return $send(self.corporations, 'select', [], function $$77(c){var self = $$77.$$s == null ? this : $$77.$$s, $ret_or_1 = nil;
+            return $send(self.corporations, 'select', [], function $$75(c){var self = $$75.$$s == null ? this : $$75.$$s, $ret_or_1 = nil;
               if (self.minor_associations == null) self.minor_associations = nil;
 
               
@@ -1474,7 +1460,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
           $def(self, '$unassociated_minors', function $$unassociated_minors() {
             var self = this;
 
-            return $send(self.corporations, 'select', [], function $$78(c){var self = $$78.$$s == null ? this : $$78.$$s, $ret_or_1 = nil, $ret_or_2 = nil;
+            return $send(self.corporations, 'select', [], function $$76(c){var self = $$76.$$s == null ? this : $$76.$$s, $ret_or_1 = nil, $ret_or_2 = nil;
               if (self.minor_associations == null) self.minor_associations = nil;
 
               
@@ -1489,7 +1475,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
           $def(self, '$regionals', function $$regionals() {
             var self = this;
 
-            return $send(self.corporations, 'select', [], function $$79(c){var self = $$79.$$s == null ? this : $$79.$$s;
+            return $send(self.corporations, 'select', [], function $$77(c){var self = $$77.$$s == null ? this : $$77.$$s;
 
               
               if (c == null) c = nil;
@@ -1516,7 +1502,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
           $def(self, '$associated_minor', function $$associated_minor(major) {
             var self = this;
 
-            return self.$corporation_by_id($send(self.minor_associations.$keys(), 'find', [], function $$80(m){var self = $$80.$$s == null ? this : $$80.$$s;
+            return self.$corporation_by_id($send(self.minor_associations.$keys(), 'find', [], function $$78(m){var self = $$78.$$s == null ? this : $$78.$$s;
               if (self.minor_associations == null) self.minor_associations = nil;
 
               
@@ -1524,7 +1510,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
               return self.minor_associations['$[]'](m)['$=='](major.$id());}, {$$s: self}))
           });
           
-          $def(self, '$forest?', function $Game_forest$ques$81(tile) {
+          $def(self, '$forest?', function $Game_forest$ques$79(tile) {
             
             return tile.$terrain()['$include?']("forest")
           });
@@ -1547,7 +1533,7 @@ Opal.modules["engine/game/g_1822_pnw/game"] = function(Opal) {/* Generated by Op
             if (!$truthy(trains['$empty?']())) {
               receiving['$<<']("trains (" + (trains) + ")")
             };
-            $send(from.$tokens(), 'each', [], function $$82(token){var self = $$82.$$s == null ? this : $$82.$$s;
+            $send(from.$tokens(), 'each', [], function $$80(token){var self = $$80.$$s == null ? this : $$80.$$s;
 
               
               if (token == null) token = nil;
@@ -2442,7 +2428,7 @@ Opal.modules["engine/game/g_1822_pnw/step/buy_sell_par_shares"] = function(Opal)
 Opal.modules["engine/game/g_1822_pnw/step/connections"] = function(Opal) {/* Generated by Opal 1.8.3 */
   var $module = Opal.module, $truthy = Opal.truthy, $send = Opal.send, $def = Opal.def, $eqeq = Opal.eqeq, $not = Opal.not, $nesting = [], nil = Opal.nil;
 
-  Opal.add_stubs('map,hex_by_id,!,empty?,&,keys,connected_hexes,graph,==,owner,find,cities,tile,coordinates,reserved_by?,city,first,tokens,[],connected_nodes,connected_to_port?');
+  Opal.add_stubs('map,hex_by_id,intersect?,keys,connected_hexes,graph,==,owner,!,find,cities,tile,coordinates,reserved_by?,city,first,tokens,[],connected_nodes,connected_to_port?');
   return (function($base, $parent_nesting) {
     var self = $module($base, 'Engine');
 
@@ -2476,7 +2462,7 @@ Opal.modules["engine/game/g_1822_pnw/step/connections"] = function(Opal) {/* Gen
               
               if (id == null) id = nil;
               return self.game.$hex_by_id(id);}, {$$s: self})));
-            return self.game.$graph().$connected_hexes(entity).$keys()['$&'](self.port_hexes)['$empty?']()['$!']();
+            return self.game.$graph().$connected_hexes(entity).$keys()['$intersect?'](self.port_hexes);
           });
           return $def(self, '$entity_connects?', function $Connections_entity_connects$ques$3(entity, minor) {
             var self = this, minor_city = nil, $ret_or_1 = nil, $ret_or_2 = nil;
@@ -3143,7 +3129,7 @@ Opal.modules["engine/game/g_1822_pnw/step/minor_acquisition"] = function(Opal) {
 Opal.modules["engine/game/g_1822_pnw/step/special_track"] = function(Opal) {/* Generated by Opal 1.8.3 */
   var $module = Opal.module, $klass = Opal.klass, $const_set = Opal.const_set, $send2 = Opal.send2, $find_super = Opal.find_super, $def = Opal.def, $send = Opal.send, $to_ary = Opal.to_ary, $slice = Opal.slice, $truthy = Opal.truthy, $not = Opal.not, $eqeq = Opal.eqeq, $return_val = Opal.return_val, $ensure_kwargs = Opal.ensure_kwargs, $hash_get = Opal.hash_get, $rb_plus = Opal.rb_plus, self = Opal.top, $nesting = [], nil = Opal.nil, $$$ = Opal.$$$;
 
-  Opal.add_stubs('freeze,merge,num_laid_portage=,Array,port_company?,include?,hexes,abilities,id,!,tile,==,color,exits,cube_company?,can_hold_builder_cubes?,[],connected_hexes,graph,owner,portage_company?,available_hex_portage_company,boomtown_company?,available_hex_boomtown_company,coal_company?,available_hex_coal_company,any?,icons,start_with?,name,find,tiles,cube_tile,potential_tiles_portage_company,potential_tiles_boomtown_company,potential_tiles_coal_company,<<,tokencity?,tokencity_potential_tiles,legal_tile_rotation_port_company?,legal_city_and_town_tile,legal_tile_rotation_portage_company?,legal_tile_rotation_boomtown_company?,legal_tile_rotation_coal_company?,paths,terminal,port_tile?,keys,all_neighbors,uniq,select,all?,key?,none?,mill_hex?,ski_hex?,map,neighbors,assigned?,hex,raise,handle_tokencity,entity,process_lay_tile_cube_company,company_ability_extra_track?,process_lay_tile_extra_track_cube,process_lay_tile_portage_company,process_lay_tile_boomtown_company,process_lay_tile_coal_company,forest?,reject!,assign!,place_builder_cube,use!,check_company_closing,type,handle_extra_tile_lay_company,positive?,num_laid_track,lay_tile,+,num_laid_portage,revenue=,get_tile_lay,num_laid_track=,corporation=,coal_token,place_token,cities,tokens,coal_company_used,new,closed_when_used_up,zero?,count,close!,seattle_hex,sym');
+  Opal.add_stubs('freeze,merge,num_laid_portage=,Array,port_company?,include?,hexes,abilities,id,!,tile,==,color,exits,cube_company?,can_hold_builder_cubes?,[],connected_hexes,graph,owner,portage_company?,available_hex_portage_company,boomtown_company?,available_hex_boomtown_company,coal_company?,available_hex_coal_company,any?,icons,start_with?,name,find,tiles,cube_tile,potential_tiles_portage_company,potential_tiles_boomtown_company,potential_tiles_coal_company,<<,tokencity?,tokencity_potential_tiles,legal_tile_rotation_port_company?,legal_city_and_town_tile,legal_tile_rotation_portage_company?,legal_tile_rotation_boomtown_company?,legal_tile_rotation_coal_company?,paths,terminal,port_tile?,keys,all_neighbors,uniq,select,all?,key?,none?,mill_hex?,ski_hex?,map,neighbors,assigned?,hex,raise,entity,process_lay_tile_cube_company,company_ability_extra_track?,process_lay_tile_extra_track_cube,process_lay_tile_portage_company,process_lay_tile_boomtown_company,process_lay_tile_coal_company,forest?,reject!,assign!,place_builder_cube,use!,check_company_closing,type,handle_extra_tile_lay_company,positive?,num_laid_track,lay_tile,+,num_laid_portage,revenue=,get_tile_lay,num_laid_track=,corporation=,coal_token,place_token,cities,tokens,coal_company_used,new,closed_when_used_up,zero?,count,close!,seattle_hex');
   
   self.$require("engine/game/g_1822_pnw/step/special_track.rb"+ '/../' + "../../g_1822/step/special_track");
   return (function($base, $parent_nesting) {
@@ -3427,9 +3413,6 @@ Opal.modules["engine/game/g_1822_pnw/step/special_track"] = function(Opal) {/* G
 
               $$process_lay_tile.$$p = null;
               
-              if ($truthy(self.game['$tokencity?'](action.$hex()))) {
-                self.$handle_tokencity(action)
-              };
               if ($truthy(self.game['$cube_company?'](action.$entity()))) {
                 return self.$process_lay_tile_cube_company(action)
               };
@@ -3572,8 +3555,7 @@ Opal.modules["engine/game/g_1822_pnw/step/special_track"] = function(Opal) {/* G
                 return $send2(self, $find_super(self, 'track_upgrade?', $SpecialTrack_track_upgrade$ques$16, false, true), 'track_upgrade?', [_from, _to, hex], $yield)
               }
             });
-            
-            $def(self, '$border_cost_discount', function $$border_cost_discount(entity, spender, border, cost, hex) {
+            return $def(self, '$border_cost_discount', function $$border_cost_discount(entity, spender, border, cost, hex) {
               var $yield = $$border_cost_discount.$$p || nil, self = this;
 
               $$border_cost_discount.$$p = null;
@@ -3582,19 +3564,6 @@ Opal.modules["engine/game/g_1822_pnw/step/special_track"] = function(Opal) {/* G
               } else {
                 return $send2(self, $find_super(self, 'border_cost_discount', $$border_cost_discount, false, true), 'border_cost_discount', [entity, spender, border, cost, hex], $yield)
               }
-            });
-            return $def(self, '$handle_tokencity', function $$handle_tokencity(action) {
-              var self = this, p11 = nil;
-
-              
-              if (!$eqeq((p11 = action.$entity()).$sym(), "P11")) {
-                return nil
-              };
-              if ($eqeq(p11.$owner().$type(), "major")) {
-                return self.$abilities(p11)['$use!']()
-              } else {
-                return nil
-              };
             });
           })($nesting[0], $$$($$$($$$($$$($$('Engine'), 'Game'), 'G1822'), 'Step'), 'SpecialTrack'), $nesting)
         })($nesting[0], $nesting)
@@ -3772,5 +3741,3 @@ Opal.modules["engine/game/g_1822_pnw/step/track"] = function(Opal) {/* Generated
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_1822_pnw')

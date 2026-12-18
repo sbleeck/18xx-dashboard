@@ -1334,10 +1334,10 @@ Opal.modules["engine/game/g_18_mex/step/buy_sell_par_shares"] = function(Opal) {
               
               exchange = $hash_get($kwargs, "exchange");if (exchange == null) exchange = false;
               if ((($not(bundle) || ($not(entity))) || ($truthy(self['$attempt_ndm_action_on_unavailable?'](bundle))))) {
-                return nil
+                return false
               };
               if ($truthy(($a = bundle.$owner(), ($a === nil || $a == null) ? nil : $a['$player?']()))) {
-                return nil
+                return false
               };
               if ($truthy(($ret_or_1 = bundle.$corporation()['$holding_ok?'](entity, bundle.$percent())))) {
                 
@@ -1757,13 +1757,13 @@ Opal.modules["engine/game/g_18_mex/step/swap_buy_sell"] = function(Opal) {/* Gen
       };
     });
     return $def(self, '$bundle_reduced_five_percent', function $$bundle_reduced_five_percent(shares) {
-      var updated_shares = nil, $binary_op_recvr_tmp_83 = nil;
+      var updated_shares = nil, $binary_op_recvr_tmp_82 = nil;
 
       
       updated_shares = $send(shares, 'map', [], "dup".$to_proc());
       
-      $binary_op_recvr_tmp_83 = updated_shares.$first();
-      $binary_op_recvr_tmp_83['$percent=']($rb_minus($binary_op_recvr_tmp_83.$percent(), 5));;
+      $binary_op_recvr_tmp_82 = updated_shares.$first();
+      $binary_op_recvr_tmp_82['$percent=']($rb_minus($binary_op_recvr_tmp_82.$percent(), 5));;
       return $$$($$('Engine'), 'ShareBundle').$new(updated_shares);
     });
   })($nesting[0], $nesting)
@@ -1959,5 +1959,3 @@ Opal.modules["engine/game/g_18_mex/step/waterfall_auction"] = function(Opal) {/*
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_18_mex')

@@ -122,23 +122,61 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml build rack
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
 
 STEP="compiling fresh application assets"
-echo "==> Compiling a fresh main.js..."
+echo "==> Compiling fresh main.js and all game bundles (g_*.js)..."
 rm -f "$PUBLIC_MAIN"
-docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm rack bundle exec rake compile
+find public/assets -maxdepth 1 -type f -name 'g_*.js' -delete
+docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm rack bundle exec ruby -Ilib -rassets -e 'Assets.new(cache: false).combine(:all)'
 [ -s "$PUBLIC_MAIN" ] || {
   echo "ERROR: compile did not create $PUBLIC_MAIN" >&2
   exit 1
 }
 
 STEP="updating developer extension"
-echo "==> Updating 18xx-extension/main.js..."
+echo "==> Updating 18xx-extension/main.js, assets/g_*.js, and rules.json..."
 cp "$PUBLIC_MAIN" "$EXT_MAIN"
+mkdir -p 18xx-extension/assets
+find 18xx-extension/assets -maxdepth 1 -type f -name 'g_*.js' -delete
+cp public/assets/g_*.js 18xx-extension/assets/
+ruby -rjson -e '
+  ext = "18xx-extension"
+  expected = Dir["lib/engine/game/*/game.rb"].map { |p| "#{p.split("/")[-2]}.js" }.sort
+  actual = Dir["#{ext}/assets/g_*.js"].map { |p| File.basename(p) }.sort
+  abort "Game bundle mismatch: missing=#{expected - actual} extra=#{actual - expected}" unless actual == expected
+  rules_path = "#{ext}/rules.json"
+  base = JSON.parse(File.read(rules_path)).select { |r| [1, 2].include?(r["id"]) }
+  abort "Original main/CSP rules missing" unless base.map { |r| r["id"] }.sort == [1, 2]
+  actual.each_with_index do |name, idx|
+    base << {
+      "id" => idx + 3,
+      "priority" => 1,
+      "action" => { "type" => "redirect", "redirect" => { "extensionPath" => "/assets/#{name}" } },
+      "condition" => {
+        "regexFilter" => "^https://18xx\\.games/assets/#{Regexp.escape(name)}(?:\\?.*)?$",
+        "resourceTypes" => ["script"]
+      }
+    }
+  end
+  File.write(rules_path, JSON.pretty_generate(base) + "\n")
+  manifest_path = "#{ext}/manifest.json"
+  manifest = JSON.parse(File.read(manifest_path))
+  manifest["web_accessible_resources"][0]["resources"] = ["main.js", "assets/g_*.js"]
+  File.write(manifest_path, JSON.pretty_generate(manifest) + "\n")
+'
 PUBLIC_HASH="$(shasum -a 256 "$PUBLIC_MAIN" | awk '{print $1}')"
 EXT_HASH="$(shasum -a 256 "$EXT_MAIN" | awk '{print $1}')"
 [ "$PUBLIC_HASH" = "$EXT_HASH" ] || {
   echo "ERROR: extension main.js does not match compiled main.js" >&2
   exit 1
 }
+for f in public/assets/g_*.js; do
+  base="$(basename "$f")"
+  h1="$(shasum -a 256 "$f" | awk '{print $1}')"
+  h2="$(shasum -a 256 "18xx-extension/assets/$base" | awk '{print $1}')"
+  [ "$h1" = "$h2" ] || {
+    echo "ERROR: extension assets/$base does not match compiled $f" >&2
+    exit 1
+  }
+done
 
 STEP="creating Chrome Web Store ZIP"
 echo "==> Creating and verifying ${ZIP}..."

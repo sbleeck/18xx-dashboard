@@ -384,5 +384,3 @@ Opal.modules["engine/game/g_18_chesapeake/share_pool"] = function(Opal) {/* Gene
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_18_chesapeake')

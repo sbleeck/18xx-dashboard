@@ -1689,5 +1689,3 @@ Opal.modules["engine/game/g_1847_ae/stock_market"] = function(Opal) {/* Generate
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_1847_ae')

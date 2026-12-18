@@ -534,5 +534,3 @@ Opal.modules["engine/game/g_18_tn/step/dividend"] = function(Opal) {/* Generated
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_18_tn')

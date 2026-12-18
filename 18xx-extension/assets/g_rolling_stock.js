@@ -1317,9 +1317,9 @@ Opal.modules["engine/game/g_rolling_stock/game"] = function(Opal) {/* Generated 
             return [["Div", "Cash", "Book", "Target Price", "New Price"]].concat($to_a(rows));
           });
           
-          $def(self, '$corporation_view', $return_val("rs_corporation"));
+          $def(self, '$corporation_view', $return_val("GRollingStock::Corporation"));
           
-          $def(self, '$company_view', $return_val("rs_company"));
+          $def(self, '$company_view', $return_val("GRollingStock::Company"));
           
           $def(self, '$company_card_only?', $return_val(true));
           
@@ -2012,7 +2012,7 @@ Opal.modules["engine/game/g_rolling_stock/step/buy_sell_shares_bid_companies"] =
 
               
               if (!$truthy(self.round.$current_actions()['$empty?']())) {
-                return nil
+                return false
               };
               biddable = self.game.$biddable_companies();
               if ($truthy(($ret_or_1 = biddable['$empty?']()['$!']()))) {
@@ -2154,10 +2154,10 @@ Opal.modules["engine/game/g_rolling_stock/step/buy_sell_shares_bid_companies"] =
 
               
               if ($truthy(self.auctioning)) {
-                return nil
+                return false
               };
               if (!$truthy(self.round.$current_actions()['$empty?']())) {
-                return nil
+                return false
               };
               $send($send(self.game.$share_pool().$shares(), 'group_by', [], "corporation".$to_proc()), 'each', [], function $$5(_, shares){var self = $$5.$$s == null ? this : $$5.$$s;
 
@@ -2190,10 +2190,10 @@ Opal.modules["engine/game/g_rolling_stock/step/buy_sell_shares_bid_companies"] =
 
               
               if ($truthy(self.auctioning)) {
-                return nil
+                return false
               };
               if (!$truthy(bundle.$owner()['$share_pool?']())) {
-                return nil
+                return false
               };
               return $rb_ge(entity.$cash(), self.game.$next_price_to_right(bundle.$corporation().$share_price()).$price());
             });
@@ -2228,10 +2228,10 @@ Opal.modules["engine/game/g_rolling_stock/step/buy_sell_shares_bid_companies"] =
 
               
               if ($truthy(self.auctioning)) {
-                return nil
+                return false
               };
               if (!$truthy(self.round.$current_actions()['$empty?']())) {
-                return nil
+                return false
               };
               return $send(self.game.$corporations(), 'any?', [], function $$9(corporation){var self = $$9.$$s == null ? this : $$9.$$s, bundles = nil;
                 if (self.game == null) self.game = nil;
@@ -2251,10 +2251,10 @@ Opal.modules["engine/game/g_rolling_stock/step/buy_sell_shares_bid_companies"] =
 
               
               if ($truthy(self.auctioning)) {
-                return nil
+                return false
               };
               if (!$truthy(bundle)) {
-                return nil
+                return false
               };
               if (!$eqeq(entity, bundle.$owner())) {
                 return false
@@ -2291,10 +2291,10 @@ Opal.modules["engine/game/g_rolling_stock/step/buy_sell_shares_bid_companies"] =
 
               
               if (!$truthy(company)) {
-                return nil
+                return false
               };
               if (($truthy(self.auctioning) && ($neqeq(self.auctioning, company)))) {
-                return nil
+                return false
               };
               if ($truthy(($ret_or_1 = self.game.$biddable_companies()['$include?'](company)))) {
                 return $rb_ge(self.$max_bid(entity), company.$value())
@@ -2384,10 +2384,10 @@ Opal.modules["engine/game/g_rolling_stock/step/close_companies"] = function(Opal
 
               
               if (!$truthy(entity['$player?']())) {
-                return nil
+                return false
               };
               if ($truthy(entity.$companies()['$empty?']())) {
-                return nil
+                return false
               };
               return $rb_plus(entity.$cash(), $send(entity.$companies(), 'sum', [], function $$3(c){var self = $$3.$$s == null ? this : $$3.$$s;
                 if (self.game == null) self.game = nil;
@@ -2402,7 +2402,7 @@ Opal.modules["engine/game/g_rolling_stock/step/close_companies"] = function(Opal
 
               
               if (!$truthy(self['$can_pass?'](entity))) {
-                return nil
+                return false
               };
               if ($truthy(($ret_or_1 = entity.$companies()['$empty?']()['$!']()))) {
                 return $ret_or_1
@@ -2424,10 +2424,10 @@ Opal.modules["engine/game/g_rolling_stock/step/close_companies"] = function(Opal
 
               
               if (!$truthy(company)) {
-                return nil
+                return false
               };
               if (!$truthy(entity['$player?']())) {
-                return nil
+                return false
               };
               if ($truthy(entity.$companies()['$include?'](company))) {
                 return true
@@ -2713,13 +2713,13 @@ Opal.modules["engine/game/g_rolling_stock/step/ipo_company"] = function(Opal) {/
 
               
               if (!$truthy(entity['$company?']())) {
-                return nil
+                return false
               };
               if ($truthy($send(self.game.$corporations(), 'all?', [], "ipoed".$to_proc()))) {
-                return nil
+                return false
               };
               if ($truthy((par_prices = self.game.$available_par_prices(entity))['$empty?']())) {
-                return nil
+                return false
               };
               return $send(par_prices, 'any?', [], function $$2(p){
                 
@@ -3013,7 +3013,7 @@ Opal.modules["engine/game/g_rolling_stock/step/propose_and_purchase"] = function
 
               
               if (!$truthy(self['$can_pass?'](entity))) {
-                return nil
+                return false
               };
               return $send(self.game.$corporations(), 'any?', [], function $$5(corp){var self = $$5.$$s == null ? this : $$5.$$s;
                 if (self.game == null) self.game = nil;
@@ -3053,22 +3053,22 @@ Opal.modules["engine/game/g_rolling_stock/step/propose_and_purchase"] = function
 
               
               if (!$truthy(entity)) {
-                return nil
+                return false
               };
               if ($truthy(self.round.$transacted_companies()['$[]'](company))) {
-                return nil
+                return false
               };
               if (!$truthy(($a = corporation, ($a === nil || $a == null) ? nil : $a.$owner()))) {
-                return nil
+                return false
               };
               if (!$truthy(company.$owner())) {
-                return nil
+                return false
               };
               if (($truthy(company.$owner()['$corporation?']()) && ($truthy(company.$owner().$companies()['$one?']())))) {
-                return nil
+                return false
               };
               if ($truthy(self['$existing_offers?'](corporation, company))) {
-                return nil
+                return false
               };
               $c = self.$price_minmax(corporation, company), $b = $to_ary($c), (min = ($b[0] == null ? nil : $b[0])), $c;
               if ($truthy(($ret_or_1 = company.$owner()['$!='](corporation)))) {
@@ -3388,7 +3388,7 @@ Opal.modules["engine/game/g_rolling_stock/step/propose_and_purchase"] = function
             });
             
             $def(self, '$acquire_company', function $$acquire_company(corporation, company, price) {
-              var self = this, old_owner = nil, $binary_op_recvr_tmp_105 = nil, rcvr = nil;
+              var self = this, old_owner = nil, $binary_op_recvr_tmp_106 = nil, rcvr = nil;
 
               
               if ($truthy(self.round.$transacted_companies()['$[]'](company))) {
@@ -3401,8 +3401,8 @@ Opal.modules["engine/game/g_rolling_stock/step/propose_and_purchase"] = function
               corporation.$spend(price, old_owner);
               old_owner.$companies().$delete(company);
               
-              $binary_op_recvr_tmp_105 = self.round.$transacted_cash();
-              $binary_op_recvr_tmp_105['$[]='](old_owner, $rb_plus($binary_op_recvr_tmp_105['$[]'](old_owner), price));;
+              $binary_op_recvr_tmp_106 = self.round.$transacted_cash();
+              $binary_op_recvr_tmp_106['$[]='](old_owner, $rb_plus($binary_op_recvr_tmp_106['$[]'](old_owner), price));;
               company['$owner='](corporation);
               corporation.$companies()['$<<'](company);
               self.round.$transacted_companies()['$[]='](company, true);
@@ -3652,4 +3652,300 @@ Opal.modules["engine/game/g_rolling_stock/step/receiver_propose_and_purchase"] =
   })($nesting[0], $nesting);
 };
 
-Opal.load('engine/game/g_rolling_stock')
+Opal.modules["view/game/titles/g_rolling_stock/company"] = function(Opal) {/* Generated by Opal 1.8.3 */
+  var $module = Opal.module, $klass = Opal.klass, $const_set = Opal.const_set, $truthy = Opal.truthy, $lambda = Opal.lambda, $neqeq = Opal.neqeq, $def = Opal.def, $send = Opal.send, $rb_gt = Opal.rb_gt, $rb_divide = Opal.rb_divide, $rb_minus = Opal.rb_minus, $rb_times = Opal.rb_times, self = Opal.top, $nesting = [], nil = Opal.nil, $$$ = Opal.$$$;
+
+  Opal.add_stubs('require,freeze,active_step,round,[],company_colors,company_highlight,[]=,select_company,selected?,company_available?,level_symbol,company_level,name,h,company_header,format_currency,value,min_price,max_price,to_s,company_income,render_synergies,!=,owner,<<,group_by,keys,company_synergies,synergy_value_by_level,corporation?,companies,each,map,>,render_symbol,include?,empty?,sym,/,-,*,length');
+  
+  self.$require("view/game/company");
+  return (function($base, $parent_nesting) {
+    var self = $module($base, 'View');
+
+    var $nesting = [self].concat($parent_nesting);
+
+    return (function($base, $parent_nesting) {
+      var self = $module($base, 'Game');
+
+      var $nesting = [self].concat($parent_nesting);
+
+      return (function($base, $parent_nesting) {
+        var self = $module($base, 'GRollingStock');
+
+        var $nesting = [self].concat($parent_nesting), $$ = Opal.$r($nesting);
+
+        return (function($base, $super, $parent_nesting) {
+          var self = $klass($base, $super, 'Company');
+
+          var $nesting = [self].concat($parent_nesting), $$ = Opal.$r($nesting), $proto = self.$$prototype;
+
+          $proto.game = $proto.company = $proto.display = $proto.layout = nil;
+          
+          $const_set($nesting[0], 'SYMBOL_SIZE', 30);
+          $const_set($nesting[0], 'CIRCLE_SIZE', 30);
+          $const_set($nesting[0], 'RECT_SIZE', 30);
+          $const_set($nesting[0], 'SYMBOL_FONT_SIZE', (new Map([[1, 10], [2, 10], [3, 10], [4, 10], [5, 8]])).$freeze());
+          
+          $def(self, '$render', function $$render() {
+            var self = this, header_style = nil, element_style = nil, box_style = nil, label_style = nil, name_style = nil, owner_style = nil, props = nil, company_name_str = nil, header = nil, children = nil;
+
+            
+            self.step = self.game.$round().$active_step();
+            header_style = (new Map([["display", "block"], ["background", self.game.$company_colors(self.company)['$[]'](0)], ["color", self.game.$company_colors(self.company)['$[]'](1)], ["fontSize", "110%"], ["textAlign", "center"], ["border", "1px solid"], ["borderRadius", "5px"], ["marginBottom", "0.5rem"]]));
+            element_style = (new Map([["display", "inline-block"], ["textAlign", "center"], ["margin", "0 0.5rem"]]));
+            box_style = (new Map([["margin", "1px"]]));
+            if ($truthy(self.game.$company_highlight()['$[]'](self.company))) {
+              box_style['$[]=']("color", self.game.$company_colors(self.company)['$[]'](4))
+            };
+            label_style = (new Map([["fontSize", "60%"], ["fontWeight", "normal"]]));
+            name_style = (new Map([["fontSize", "75%"]]));
+            owner_style = (new Map([["marginTop", "0.5rem"], ["display", "inline-block"], ["clear", "both"], ["width", "100%"], ["fontWeight", "normal"], ["fontSize", "90%"]]));
+            props = (new Map([["style", (new Map([["cursor", "pointer"], ["boxSizing", "border-box"], ["padding", "0.5rem"], ["margin", "0.5rem 5px 0 0"], ["textAlign", "center"], ["fontWeight", "bold"], ["color", "black"], ["backgroundColor", self.game.$company_colors(self.company)['$[]'](2)]]))], ["on", (new Map([["click", $lambda(function $$1(event){var self = $$1.$$s == null ? this : $$1.$$s;
+
+              
+              if (event == null) event = nil;
+              return self.$select_company(event);}, {$$s: self})]]))]]));
+            if ($truthy(self['$selected?']())) {
+              
+              props['$[]']("style")['$[]=']("backgroundColor", "lightblue");
+              props['$[]']("style")['$[]=']("border", "1px solid");
+            };
+            if (!$truthy(self.game['$company_available?'](self.company))) {
+              props['$[]']("style")['$[]=']("border", "1px dashed")
+            };
+            props['$[]']("style")['$[]=']("display", self.display);
+            company_name_str = "" + (self.game.$level_symbol(self.game.$company_level()['$[]'](self.company))) + " " + (self.company.$name());
+            header = [self.$h("div", (new Map([["style", element_style]])), [self.$h("div", (new Map([["style", box_style]])), self.game.$company_header(self.company)), self.$h("div", (new Map([["style", label_style]])), "Company")]), self.$h("div", (new Map([["style", element_style]])), [self.$h("div", self.game.$format_currency(self.company.$value())), self.$h("div", (new Map([["style", label_style]])), "Value")]), self.$h("div", (new Map([["style", element_style]])), [self.$h("div", "(" + (self.game.$format_currency(self.company.$min_price())) + "-" + (self.game.$format_currency(self.company.$max_price())) + ")"), self.$h("div", (new Map([["style", label_style]])), "Range")]), self.$h("div", (new Map([["style", element_style]])), [self.$h("div", self.game.$format_currency(self.game.$company_income(self.company)).$to_s()), self.$h("div", (new Map([["style", label_style]])), "Income")])];
+            children = [self.$h("div", (new Map([["style", header_style]])), header), self.$h("div", (new Map([["style", name_style]])), company_name_str), self.$render_synergies()];
+            if (($truthy(self.company.$owner()) && ($neqeq(self.layout, "table")))) {
+              children['$<<'](self.$h("div.nowrap", (new Map([["style", owner_style]])), "Owner: " + (self.company.$owner().$name())))
+            };
+            return self.$h("div.company.card", props, children);
+          });
+          
+          $def(self, '$render_synergies', function $$render_synergies() {
+            var $a, $b, self = this, value_style = nil, symbol_row_style = nil, line_style = nil, groups = nil, set = nil, synergy_lines = nil;
+
+            
+            value_style = (new Map([["margin", "2px 2px"], ["display", "inline-block"]]));
+            symbol_row_style = (new Map([["display", "flex"], ["flexWrap", "wrap"]]));
+            line_style = (new Map([["display", "flex"], ["textAlign", "left"]]));
+            groups = $send(self.game.$company_synergies()['$[]'](self.company).$keys(), 'group_by', [], function $$2(c){var self = $$2.$$s == null ? this : $$2.$$s;
+              if (self.game == null) self.game = nil;
+              if (self.company == null) self.company = nil;
+
+              
+              if (c == null) c = nil;
+              return self.game.$synergy_value_by_level(self.company, c);}, {$$s: self});
+            set = ($truthy(($a = ($b = self.company, ($b === nil || $b == null) ? nil : $b.$owner()), ($a === nil || $a == null) ? nil : $a['$corporation?']())) ? (self.company.$owner().$companies()) : ([]));
+            synergy_lines = [];
+            $send(groups, 'each', [], function $$3(k, v){var self = $$3.$$s == null ? this : $$3.$$s, synergy_value = nil, synergy_items = nil, synergy_row = nil;
+              if (self.game == null) self.game = nil;
+
+              
+              if (k == null) k = nil;
+              if (v == null) v = nil;
+              synergy_value = self.$h("div", (new Map([["style", value_style]])), "+" + (self.game.$format_currency(k)));
+              synergy_items = $send(v, 'map', [], function $$4(synergy){var self = $$4.$$s == null ? this : $$4.$$s, symbol_style = nil, higher = nil;
+                if (self.company == null) self.company = nil;
+
+                
+                if (synergy == null) synergy = nil;
+                symbol_style = (new Map([["padding", "1px"], ["display", "inline-block"]]));
+                higher = $rb_gt(self.company.$value(), synergy.$value());
+                return self.$h("div", (new Map([["style", symbol_style]])), [self.$render_symbol(synergy, higher, set['$include?'](synergy))]);}, {$$s: self});
+              synergy_row = self.$h("div", (new Map([["style", symbol_row_style]])), synergy_items);
+              if (!$truthy(synergy_lines['$empty?']())) {
+                synergy_lines['$<<'](self.$h("hr"))
+              };
+              return synergy_lines['$<<'](self.$h("div", (new Map([["style", line_style]])), [synergy_value, synergy_row]));}, {$$s: self});
+            return self.$h("div", synergy_lines);
+          });
+          return $def(self, '$render_symbol', function $$render_symbol(synergy, higher, border) {
+            var self = this, text = nil, stroke_width = nil, circle_attrs = nil, rect_attrs = nil, text_attrs = nil, svg_attrs = nil;
+
+            
+            text = synergy.$sym();
+            stroke_width = ($truthy(border) ? (2) : (1));
+            circle_attrs = (new Map([["cx", "" + ($rb_divide($$('CIRCLE_SIZE'), 2)) + "px"], ["cy", "" + ($rb_divide($$('CIRCLE_SIZE'), 2)) + "px"], ["r", "" + ($rb_divide($rb_minus($$('CIRCLE_SIZE'), stroke_width), 2)) + "px"], ["fill", self.game.$company_colors(synergy)['$[]'](0)], ["stroke", ($truthy(border) ? ("black") : ("rgba(0,0,0,0.2)"))], ["stroke-width", "" + (stroke_width) + "px"]]));
+            rect_attrs = (new Map([["height", "" + ($rb_times($$('RECT_SIZE'), 0.707)) + "px"], ["width", "" + ($rb_times($$('RECT_SIZE'), 0.707)) + "px"], ["x", "" + ($rb_times($rb_divide($$('RECT_SIZE'), 2), 0.707)) + "px"], ["y", "-" + ($rb_times($rb_divide($$('RECT_SIZE'), 2), 0.707)) + "px"], ["rx", "3px"], ["ry", "3px"], ["fill", self.game.$company_colors(synergy)['$[]'](0)], ["stroke", ($truthy(border) ? ("black") : ("rgba(0,0,0,0.2)"))], ["stroke-width", "" + (stroke_width) + "px"], ["transform", "rotate(45)"]]));
+            text_attrs = (new Map([["x", "" + ($rb_divide($$('SYMBOL_SIZE'), 2)) + "px"], ["y", "" + ($rb_divide($$('SYMBOL_SIZE'), 2)) + "px"], ["dominant-baseline", "central"], ["text-anchor", "middle"], ["fill", self.game.$company_colors(synergy)['$[]'](($truthy(self.game.$company_highlight()['$[]'](synergy)) ? (4) : (1)))], ["font-size", $$('SYMBOL_FONT_SIZE')['$[]'](text.$length()).$to_s()]]));
+            svg_attrs = (new Map([["width", "" + ($$('SYMBOL_SIZE')) + "px"], ["height", "" + ($$('SYMBOL_SIZE')) + "px"]]));
+            if ($truthy(higher)) {
+              return self.$h("svg", (new Map([["attrs", svg_attrs]])), [self.$h("g", [self.$h("circle", (new Map([["attrs", circle_attrs]]))), self.$h("text", (new Map([["attrs", text_attrs]])), text)])])
+            } else {
+              return self.$h("svg", (new Map([["attrs", svg_attrs]])), [self.$h("g", [self.$h("rect", (new Map([["attrs", rect_attrs]]))), self.$h("text", (new Map([["attrs", text_attrs]])), text)])])
+            };
+          });
+        })($nesting[0], $$$($$$($$('View'), 'Game'), 'Company'), $nesting)
+      })($nesting[0], $nesting)
+    })($nesting[0], $nesting)
+  })($nesting[0], $nesting);
+};
+
+Opal.modules["view/game/titles/g_rolling_stock/corporation"] = function(Opal) {/* Generated by Opal 1.8.3 */
+  var $module = Opal.module, $klass = Opal.klass, $send = Opal.send, $truthy = Opal.truthy, $rb_gt = Opal.rb_gt, $not = Opal.not, $def = Opal.def, $rb_minus = Opal.rb_minus, $to_ary = Opal.to_ary, $slice = Opal.slice, self = Opal.top, $nesting = [], nil = Opal.nil, $$$ = Opal.$$$;
+
+  Opal.add_stubs('require,lambda,selected?,store,[]=,>,to_i,[],to_s,color_for,convert_hex_to_rgba,can_act?,round,render_title,render_rs_holdings,render_shares,ipoed,<<,render_rs_income,select,all_abilities,to_proc,any?,render_abilities,owner,render_operating_order,operating_history,render_revenue_history,h,status_str,status_array,map,!,empty?,companies,render_rs_cash,render_rs_metric,name,respond_to?,format_currency,-,cash,transacted_cash,render_header_segment,corporation_stars,book_value,sum,synergy_income,operating_cost,positive?,ability_income,total_income,movement_chart');
+  
+  self.$require("view/game/corporation");
+  return (function($base, $parent_nesting) {
+    var self = $module($base, 'View');
+
+    var $nesting = [self].concat($parent_nesting);
+
+    return (function($base, $parent_nesting) {
+      var self = $module($base, 'Game');
+
+      var $nesting = [self].concat($parent_nesting);
+
+      return (function($base, $parent_nesting) {
+        var self = $module($base, 'GRollingStock');
+
+        var $nesting = [self].concat($parent_nesting), $$ = Opal.$r($nesting);
+
+        return (function($base, $super, $parent_nesting) {
+          var self = $klass($base, $super, 'Corporation');
+
+          var $nesting = [self].concat($parent_nesting), $$ = Opal.$r($nesting), $proto = self.$$prototype;
+
+          $proto.display = $proto.interactive = $proto.game = $proto.corporation = $proto.show_companies = $proto.show_hidden = nil;
+          
+          
+          $def(self, '$render', function $$render() {
+            var self = this, select_corporation = nil, card_style = nil, factor = nil, children = nil, abilities_to_display = nil, props = nil, subchildren = nil, status_props = nil, status_array_props = nil, item_props = nil;
+
+            
+            self.hidden_divs = (new Map());
+            select_corporation = $send(self, 'lambda', [], function $$1(){var self = $$1.$$s == null ? this : $$1.$$s, selected_corporation = nil;
+              if (self.selectable == null) self.selectable = nil;
+              if (self.corporation == null) self.corporation = nil;
+
+              if ($truthy(self.selectable)) {
+                
+                selected_corporation = ($truthy(self['$selected?']()) ? (nil) : (self.corporation));
+                return self.$store("selected_corporation", selected_corporation);
+              } else {
+                return nil
+              }}, {$$s: self});
+            card_style = (new Map([["cursor", "pointer"]]));
+            card_style['$[]=']("display", self.display);
+            if (!$truthy(self.interactive)) {
+              
+              factor = ($truthy($rb_gt(self.$color_for("bg2").$to_s()['$[]'](1).$to_i(16), 7)) ? (0.3) : (0.6));
+              card_style['$[]=']("backgroundColor", self.$convert_hex_to_rgba(self.$color_for("bg2"), factor));
+              card_style['$[]=']("border", "1px dashed");
+            };
+            if ($truthy(self.game.$round()['$can_act?'](self.corporation))) {
+              card_style['$[]=']("border", "4px solid")
+            };
+            if ($truthy(self['$selected?']())) {
+              
+              card_style['$[]=']("backgroundColor", "lightblue");
+              card_style['$[]=']("color", "black");
+              card_style['$[]=']("border", "1px solid");
+            };
+            children = [self.$render_title("white"), self.$render_rs_holdings(), self.$render_shares()];
+            if ($truthy(self.corporation.$ipoed())) {
+              children['$<<'](self.$render_rs_income())
+            };
+            abilities_to_display = $send(self.corporation.$all_abilities(), 'select', [], "description".$to_proc());
+            if ($truthy(abilities_to_display['$any?']())) {
+              children['$<<'](self.$render_abilities(abilities_to_display))
+            };
+            if ($truthy(self.corporation.$owner())) {
+              
+              props = (new Map([["style", (new Map([["grid", "1fr / repeat(2, max-content)"], ["justifyContent", "center"], ["backgroundColor", self.$color_for("bg2")], ["color", self.$color_for("font2")]]))]]));
+              subchildren = self.$render_operating_order();
+              if ($truthy(self.corporation.$operating_history()['$any?']())) {
+                subchildren['$<<'](self.$render_revenue_history())
+              };
+              children['$<<'](self.$h("div", props, subchildren));
+            };
+            status_props = (new Map([["style", (new Map([["justifyContent", "center"], ["backgroundColor", self.$color_for("bg2")], ["color", self.$color_for("font2")]]))]]));
+            status_array_props = (new Map([["style", (new Map([["display", "inline-block"], ["width", "100%"], ["textAlign", "center"], ["backgroundColor", self.$color_for("bg2")], ["color", self.$color_for("font2")]]))]]));
+            item_props = (new Map([["style", (new Map([["display", "inline-block"], ["padding", "0 0.5rem"]]))]]));
+            if ($truthy(self.game.$status_str(self.corporation))) {
+              children['$<<'](self.$h("div", status_props, self.game.$status_str(self.corporation)))
+            };
+            if ($truthy(self.game.$status_array(self.corporation))) {
+              children['$<<'](self.$h("div", status_array_props, $send(self.game.$status_array(self.corporation), 'map', [], function $$2(text, klass){var self = $$2.$$s == null ? this : $$2.$$s;
+
+                
+                if (text == null) text = nil;
+                if (klass == null) klass = nil;
+                return self.$h("div." + (klass), item_props, text);}, {$$s: self})))
+            };
+            if (($not(self.corporation.$companies()['$empty?']()) && ($truthy(self.show_companies)))) {
+              children['$<<'](self.$h($$('Companies'), (new Map([["owner", self.corporation], ["game", self.game], ["show_hidden", self.show_hidden]]))))
+            };
+            return self.$h("div.corp.card", (new Map([["style", card_style], ["on", (new Map([["click", select_corporation]]))]])), children);
+          });
+          
+          $def(self, '$render_rs_holdings', function $$render_rs_holdings() {
+            var self = this, sym_props = nil, holdings_props = nil, holdings_row_props = nil, holdings = nil;
+
+            
+            sym_props = (new Map([["attrs", (new Map([["title", "Corporation Symbol"]]))], ["style", (new Map([["fontSize", "1.5rem"], ["fontWeight", "bold"]]))]]));
+            holdings_props = (new Map([["style", (new Map([["grid", "1fr / repeat(auto-fit, auto)"], ["gridAutoFlow", "column"], ["gap", "0 0.5rem"], ["justifyContent", "space-evenly"], ["justifySelf", "normal"]]))]]));
+            holdings_row_props = (new Map([["style", (new Map([["grid", "1fr / max-content minmax(max-content, 1fr) minmax(4rem, max-content)"], ["gap", "0 0.5rem"], ["padding", "0.2rem 0.2rem 0.2rem 0.35rem"], ["backgroundColor", self.$color_for("bg2")], ["color", self.$color_for("font2")]]))]]));
+            holdings = ($truthy(self.corporation.$ipoed()) ? (self.$h("div", holdings_props, [self.$render_rs_cash(), self.$render_rs_metric()])) : (self.$h("div", holdings_props, "Available to Form")));
+            return self.$h("div.corp__holdings", holdings_row_props, [self.$h("div", sym_props, self.corporation.$name()), holdings]);
+          });
+          
+          $def(self, '$render_rs_cash', function $$render_rs_cash() {
+            var self = this, round = nil, net_cash = nil, cash_str = nil;
+
+            
+            round = self.game.$round();
+            if ($truthy(round['$respond_to?']("transacted_cash"))) {
+              
+              net_cash = self.game.$format_currency($rb_minus(self.corporation.$cash(), round.$transacted_cash()['$[]'](self.corporation)));
+              cash_str = "" + (self.game.$format_currency(self.corporation.$cash())) + " (" + (net_cash) + ")";
+              return self.$render_header_segment(cash_str, "Cash");
+            } else {
+              return self.$render_header_segment(self.game.$format_currency(self.corporation.$cash()), "Cash")
+            };
+          });
+          
+          $def(self, '$render_rs_metric', function $$render_rs_metric() {
+            var self = this;
+
+            if ($truthy(self.game['$respond_to?']("corporation_stars"))) {
+              return self.$h("div.bold", [self.$h("div.nowrap", "" + (self.game.$corporation_stars(self.corporation)) + "★")])
+            } else {
+              return self.$h("div.bold", [self.$h("div.nowrap", "Book: " + (self.game.$format_currency(self.game.$book_value(self.corporation))))])
+            }
+          });
+          return $def(self, '$render_rs_income', function $$render_rs_income() {
+            var $a, $b, self = this, section_props = nil, income_props = nil, row_props = nil, rows = nil, extra = nil, income_table = nil, movement_props = nil, header = nil, lines = nil, movement_table = nil;
+
+            
+            section_props = (new Map([["style", (new Map([["display", "grid"]]))]]));
+            income_props = (new Map([["style", (new Map([["fontSize", "80%"]]))]]));
+            row_props = (new Map([["style", (new Map([["height", "0"], ["lineHeight", "0"], ["margin", "0"], ["padding", "0"], ["border", "0"], ["borderSpacing", "0"]]))]]));
+            rows = [];
+            rows['$<<'](self.$h("tr", row_props, [self.$h("td.left", "Company Revenue:"), self.$h("td.right", self.game.$format_currency($send(self.corporation.$companies(), 'sum', [], "revenue".$to_proc())))]));
+            rows['$<<'](self.$h("tr", row_props, [self.$h("td.left", "Synergies:"), self.$h("td.right", self.game.$format_currency(self.game.$synergy_income(self.corporation)))]));
+            rows['$<<'](self.$h("tr", row_props, [self.$h("td.left", "Cost of Ownership:"), self.$h("td.right", self.game.$format_currency($send(self.corporation.$companies(), 'sum', [], function $$3(c){var self = $$3.$$s == null ? this : $$3.$$s;
+              if (self.game == null) self.game = nil;
+
+              
+              if (c == null) c = nil;
+              return self.game.$operating_cost(c);}, {$$s: self})))]));
+            rows['$<<'](($truthy((extra = self.game.$ability_income(self.corporation))['$positive?']()) ? (self.$h("tr", row_props, [self.$h("td.left", "Ability Income:"), self.$h("td.right", self.game.$format_currency(extra))])) : (self.$h("tr", row_props, ["", ""]))));
+            income_table = self.$h("table", income_props, [self.$h("thead", [self.$h("tr", [self.$h("th.left", "Income"), self.$h("th.right", self.game.$format_currency(self.game.$total_income(self.corporation)))])]), self.$h("tbody", rows)]);
+            movement_props = (new Map([["style", (new Map([["fontSize", "80%"]]))]]));
+            $b = self.game.$movement_chart(self.corporation), $a = $to_ary($b), (header = ($a[0] == null ? nil : $a[0])), (lines = $slice($a, 1)), $b;
+            rows = $send(lines, 'map', [], function $$4(r){var self = $$4.$$s == null ? this : $$4.$$s;
+
+              
+              if (r == null) r = nil;
+              return self.$h("tr", row_props, [self.$h("td.left", r['$[]'](0)), self.$h("td.right", r['$[]'](1))]);}, {$$s: self});
+            movement_table = self.$h("table", movement_props, [self.$h("thead", [self.$h("tr", [self.$h("th.left", header['$[]'](0)), self.$h("th.right", header['$[]'](1))])]), self.$h("tbody", rows)]);
+            return self.$h("div", section_props, [self.$h("div", (new Map([["style", (new Map([["gridColumnStart", 1]]))]])), [income_table]), self.$h("div", (new Map([["style", (new Map([["gridColumnStart", 2]]))]])), [movement_table])]);
+          });
+        })($nesting[0], $$$($$$($$('View'), 'Game'), 'Corporation'), $nesting)
+      })($nesting[0], $nesting)
+    })($nesting[0], $nesting)
+  })($nesting[0], $nesting);
+};

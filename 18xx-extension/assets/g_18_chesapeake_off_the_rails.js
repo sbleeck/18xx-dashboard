@@ -48,5 +48,3 @@ Opal.modules["engine/game/g_18_chesapeake_off_the_rails/game"] = function(Opal) 
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_18_chesapeake_off_the_rails')

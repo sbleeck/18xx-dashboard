@@ -430,7 +430,7 @@ Opal.modules["engine/game/g_1882/step/buy_sell_par_shares"] = function(Opal) {/*
               $BuySellParShares_can_buy$ques$1.$$p = null;
               
               if (!$truthy(bundle)) {
-                return nil
+                return false
               };
               if (($eqeq(bundle.$corporation().$id(), "SC") && ($not(bundle.$corporation().$ipoed())))) {
                 
@@ -1031,5 +1031,3 @@ Opal.modules["engine/game/g_1882/step/waterfall_auction"] = function(Opal) {/* G
     })($nesting[0], $nesting)
   })($nesting[0], $nesting);
 };
-
-Opal.load('engine/game/g_1882')

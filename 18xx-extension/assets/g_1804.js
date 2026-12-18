@@ -326,5 +326,3 @@ Opal.modules["engine/game/g_1804/step/exploratory_committee"] = function(Opal) {
     })($nesting[0], $nesting)
   })($nesting[0], $nesting)
 };
-
-Opal.load('engine/game/g_1804')

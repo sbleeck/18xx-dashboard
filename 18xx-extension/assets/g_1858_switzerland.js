@@ -143,7 +143,7 @@ Opal.modules["engine/game/g_1858_switzerland/game"] = function(Opal) {/* Generat
             
             if (train == null) train = nil;
             return train['$[]']("name")['$==']("7E");}));
-          $const_set($nesting[0], 'TRAIN_COUNTS', (new Map([["2H", 4], ["4H", 3], ["6H", 3], ["5E", 2], ["6E", 10], ["5D", 5]])).$freeze());
+          $const_set($nesting[0], 'TRAIN_COUNTS', (new Map([["2H", 4], ["4H", 3], ["6H", 3], ["5E", 2], ["6E", "unlimited"], ["5D", "unlimited"]])).$freeze());
           $const_set($nesting[0], 'GREY_TRAINS', ["6E", "5M", "5D"].$freeze());
           
           $def(self, '$game_trains', function $$game_trains() {
@@ -1594,5 +1594,3 @@ Opal.modules["engine/game/g_1858_switzerland/tiles"] = function(Opal) {/* Genera
     })($nesting[0], $nesting)
   })($nesting[0], $nesting)
 };
-
-Opal.load('engine/game/g_1858_switzerland')
